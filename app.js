@@ -71,67 +71,178 @@ async function searchWeb(query, externalSignal) {
         if (externalSignal.aborted) controller.abort();
         else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
     }
-    
-    try {
-        const encodedQuery = encodeURIComponent(query);
-        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent('https://html.duckduckgo.com/html/?q=' + encodedQuery)}`;
-        
-        const response = await fetch(proxyUrl, { 
-            signal: controller.signal,
-            headers: { 'Accept': 'text/html' }
-        });
-        
-        clearTimeout(timeoutId);
-        
-        if (!response.ok) {
-            throw new Error(`Поисковый сервис недоступен (${response.status})`);
+
+    const cleanQuery = String(query || '').trim();
+    const encodedQuery = encodeURIComponent(cleanQuery);
+    const hasCyrillic = /[а-яё]/i.test(cleanQuery);
+
+    const fetchJsonWithTimeout = async (url, ms) => {
+        const c = new AbortController();
+        const t = setTimeout(() => c.abort(), ms);
+        const onParent = () => c.abort();
+        controller.signal.addEventListener('abort', onParent, { once: true });
+        try {
+            const r = await fetch(url, { signal: c.signal, headers: { Accept: 'application/json' } });
+            if (!r.ok) return null;
+            return await r.json();
+        } catch (_) {
+            return null;
+        } finally {
+            clearTimeout(t);
+            controller.signal.removeEventListener('abort', onParent);
         }
-        
-        const html = await response.text();
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, 'text/html');
-        
-        const results = [];
-        const resultElements = doc.querySelectorAll('.result, .web-result, .links_main');
-        
-        for (let i = 0; i < Math.min(resultElements.length, 6); i++) {
-            const el = resultElements[i];
-            
-            const titleEl = el.querySelector('.result__a, .result__title a, a.result__url, .result_title a');
-            const snippetEl = el.querySelector('.result__snippet, .result__body, .result__description');
-            const urlEl = el.querySelector('.result__url, .result__extras__url a, .result__href');
-            
-            if (!titleEl) continue;
-            
-            let title = (titleEl.textContent || '').trim();
-            let snippet = snippetEl ? (snippetEl.textContent || '').trim() : '';
-            let url = titleEl.href || (urlEl ? (urlEl.href || urlEl.textContent) : '');
-            
-            if (url.includes('duckduckgo.com')) {
-                try {
-                    const urlObj = new URL(url);
-                    const cleanUrl = urlObj.searchParams.get('uddg') || urlObj.searchParams.get('url');
-                    if (cleanUrl) url = cleanUrl;
-                } catch (e) {
-                    console.warn('URL parse error:', e);
+    };
+
+    const stripHtmlTags = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'").trim();
+
+    // 1) DuckDuckGo Instant Answer API (native CORS *)
+    const searchDdgInstant = async () => {
+        const data = await fetchJsonWithTimeout(
+            `https://api.duckduckgo.com/?q=${encodedQuery}&format=json&no_html=1&skip_disambig=1`,
+            5500
+        );
+        if (!data) return [];
+        const items = [];
+        if (data.AbstractText && data.AbstractURL) {
+            items.push({
+                title: (data.Heading || cleanQuery).slice(0, 200),
+                snippet: String(data.AbstractText).slice(0, 380),
+                url: String(data.AbstractURL).slice(0, 500)
+            });
+        }
+        const collectTopics = (list) => {
+            if (!Array.isArray(list)) return;
+            for (const t of list) {
+                if (items.length >= 4) break;
+                if (t && t.FirstURL && t.Text) {
+                    const txt = String(t.Text);
+                    const dash = txt.indexOf(' - ');
+                    items.push({
+                        title: (dash > 0 ? txt.slice(0, dash) : txt.slice(0, 80)).slice(0, 200),
+                        snippet: txt.slice(0, 350),
+                        url: String(t.FirstURL).slice(0, 500)
+                    });
+                } else if (t && Array.isArray(t.Topics)) {
+                    collectTopics(t.Topics);
                 }
             }
-            
-            if (url && !url.startsWith('http')) {
-                url = 'https://' + url.replace(/^\/\//, '');
+        };
+        collectTopics(data.RelatedTopics);
+        return items;
+    };
+
+    // 2) Wikipedia Search API (native CORS * via origin=*)
+    const searchWikipedia = async (lang) => {
+        const data = await fetchJsonWithTimeout(
+            `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodedQuery}&format=json&origin=*&srlimit=4`,
+            5500
+        );
+        const hits = data && data.query && Array.isArray(data.query.search) ? data.query.search : [];
+        return hits.map(h => ({
+            title: `${h.title} — Wikipedia`,
+            snippet: stripHtmlTags(h.snippet).slice(0, 350),
+            url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(String(h.title || '').replace(/ /g, '_'))}`
+        }));
+    };
+
+    // 3) Hacker News Algolia API (native CORS *, fresh tech/news discussions)
+    const searchHn = async () => {
+        const data = await fetchJsonWithTimeout(
+            `https://hn.algolia.com/api/v1/search?query=${encodedQuery}&hitsPerPage=3`,
+            4500
+        );
+        const hits = data && Array.isArray(data.hits) ? data.hits : [];
+        return hits
+            .filter(h => h && h.title && (h.url || h.objectID))
+            .map(h => ({
+                title: String(h.title).slice(0, 200),
+                snippet: (stripHtmlTags(h.story_text || h.comment_text || '') || `Обсуждение на Hacker News (${h.points || 0} голосов)`).slice(0, 350),
+                url: (h.url || `https://news.ycombinator.com/item?id=${h.objectID}`).slice(0, 500)
+            }));
+    };
+
+    // 4) Optional fast DDG HTML via allorigins (4s cap so it never blocks native-CORS results)
+    const searchDdgHtml = async () => {
+        const c = new AbortController();
+        const t = setTimeout(() => c.abort(), 4000);
+        const onParent = () => c.abort();
+        controller.signal.addEventListener('abort', onParent, { once: true });
+        try {
+            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent('https://html.duckduckgo.com/html/?q=' + encodedQuery)}`;
+            const response = await fetch(proxyUrl, { signal: c.signal, headers: { Accept: 'text/html' } });
+            if (!response.ok) return [];
+            const html = await response.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const out = [];
+            const els = doc.querySelectorAll('.result, .web-result, .links_main');
+            for (let i = 0; i < Math.min(els.length, 5); i++) {
+                const el = els[i];
+                const titleEl = el.querySelector('.result__a, .result__title a, a.result__url, .result_title a');
+                const snippetEl = el.querySelector('.result__snippet, .result__body, .result__description');
+                const urlEl = el.querySelector('.result__url, .result__extras__url a, .result__href');
+                if (!titleEl) continue;
+                const title = (titleEl.textContent || '').trim();
+                const snippet = snippetEl ? (snippetEl.textContent || '').trim() : '';
+                let url = titleEl.href || (urlEl ? (urlEl.href || urlEl.textContent) : '');
+                if (url.includes('duckduckgo.com')) {
+                    try {
+                        const uo = new URL(url);
+                        const cu = uo.searchParams.get('uddg') || uo.searchParams.get('url');
+                        if (cu) url = cu;
+                    } catch (_) {}
+                }
+                if (url && !url.startsWith('http')) url = 'https://' + url.replace(/^\/\//, '');
+                if (title && url && url.startsWith('http')) {
+                    out.push({ title: title.slice(0, 200), snippet: snippet.slice(0, 350), url: url.slice(0, 500) });
+                }
             }
-            
-            if (title && url && url.startsWith('http')) {
-                results.push({
-                    title: title.slice(0, 200),
-                    snippet: snippet.slice(0, 350),
-                    url: url.slice(0, 500)
-                });
+            return out;
+        } catch (_) {
+            return [];
+        } finally {
+            clearTimeout(t);
+            controller.signal.removeEventListener('abort', onParent);
+        }
+    };
+
+    try {
+        const primaryWikiLang = hasCyrillic ? 'ru' : 'en';
+        const secondaryWikiLang = hasCyrillic ? 'en' : 'ru';
+
+        const settled = await Promise.allSettled([
+            searchDdgHtml(),
+            searchDdgInstant(),
+            searchWikipedia(primaryWikiLang),
+            searchHn()
+        ]);
+
+        let combined = [];
+        for (const s of settled) {
+            if (s.status === 'fulfilled' && Array.isArray(s.value)) {
+                combined.push(...s.value);
             }
         }
-        
+
+        // If very few results, also try secondary Wikipedia language
+        if (combined.length < 2 && !controller.signal.aborted) {
+            const extraWiki = await searchWikipedia(secondaryWikiLang);
+            combined.push(...extraWiki);
+        }
+
+        clearTimeout(timeoutId);
+
+        // Deduplicate by URL
+        const seen = new Set();
+        const results = [];
+        for (const item of combined) {
+            const norm = String(item.url || '').replace(/\/+$/, '').toLowerCase();
+            if (!norm || seen.has(norm)) continue;
+            seen.add(norm);
+            results.push(item);
+            if (results.length >= 7) break;
+        }
+
         return results.length > 0 ? results : null;
-        
     } catch (error) {
         clearTimeout(timeoutId);
         if (externalSignal && externalSignal.aborted) throw userAbortError();
@@ -1184,6 +1295,7 @@ const ChatStorage = {
     },
 
     saveChatTurn: async function(chatId, userMsg, assistantMsg, extraMeta = {}) {
+        if (window.quantaPrivateMode) return;
         const uid = currentUidOrGuest();
         const chats = this.getAllLocal(uid);
         const id = chatId || newChatId();
@@ -1519,8 +1631,8 @@ function renderAuthUI(user) {
         const safeName = escapeHtml(name);
         const safePhoto = escapeAttr(photo);
         container.innerHTML = `
-            <div class="auth-user-row" id="authUserRow" onclick="toggleAuthUserMenu()" title="Профиль: ${safeName}">
-                ${photo ? `<img class="auth-avatar" src="${safePhoto}" alt="avatar" referrerpolicy="no-referrer">` : `<div class="auth-avatar" style="display:flex;align-items:center;justify-content:center;background:var(--bg-hover);font-size:0.8rem;color:var(--text-primary);">${escapeHtml(name[0] || 'U')}</div>`}
+            <div class="auth-user-row" id="authUserRow" role="button" tabindex="0" onclick="toggleAuthUserMenu()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleAuthUserMenu();}" title="Профиль: ${safeName}" aria-label="Профиль: ${safeName}">
+                ${photo ? `<img class="auth-avatar" src="${safePhoto}" alt="Фото профиля ${safeName}" referrerpolicy="no-referrer">` : `<div class="auth-avatar" aria-hidden="true" style="display:flex;align-items:center;justify-content:center;background:var(--bg-hover);font-size:0.8rem;color:var(--text-primary);">${escapeHtml(name[0] || 'U')}</div>`}
                 <span class="auth-user-name">${safeName}</span>
                 <div class="auth-user-menu" id="authUserMenu">
                     <button onclick="event.stopPropagation(); window.signOutUser();">${icon('logout')} Выйти из аккаунта</button>
@@ -1770,28 +1882,45 @@ function renderChatHistoryList(chats) {
     if (searchWrap) searchWrap.style.display = (visible.length >= 4 || _chatSearchQuery) ? '' : 'none';
 
     const q = _chatSearchQuery.trim().toLowerCase();
-    const filtered = q ? visible.filter(c => chatMatchesQuery(c, q)) : visible;
+    let filtered = q ? visible.filter(c => chatMatchesQuery(c, q)) : visible;
+    if (window.QuantaChatOrg && typeof window.QuantaChatOrg.filterAndSort === 'function') {
+        filtered = window.QuantaChatOrg.filterAndSort(filtered);
+    }
     if (!filtered.length) {
-        list.innerHTML = `<div class="sidebar-item history-empty">Ничего не найдено по запросу «${escapeHtml(_chatSearchQuery.trim())}»</div>`;
+        const msg = q
+            ? `Ничего не найдено по запросу «${escapeHtml(_chatSearchQuery.trim())}»`
+            : 'В этой папке пока нет чатов';
+        list.innerHTML = `<div class="sidebar-item history-empty">${msg}</div>`;
         return;
     }
 
     list.innerHTML = filtered.map(function (chat) {
         const title = stripEmoji(chat.title) || 'Диалог';
         const active = chat.id === window.currentChatId ? ' active' : '';
+        const pinned = window.QuantaChatOrg && window.QuantaChatOrg.isPinned(chat.id);
+        const folder = window.QuantaChatOrg ? window.QuantaChatOrg.getFolder(chat.id) : '';
         const safeId = escapeAttr(chat.id);
         const safeTitle = escapeHtml(title);
+        const folderBadge = folder ? `<span class="chat-folder-tag">${escapeHtml(folder)}</span>` : '';
         return `
-            <div class="sidebar-item${active}" data-chat-id="${safeId}" title="${safeTitle}">
-                <svg class="item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <div class="sidebar-item${active}${pinned ? ' is-pinned' : ''}" data-chat-id="${safeId}" title="${safeTitle}">
+                <svg class="item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                 </svg>
-                <span class="chat-item-text">${safeTitle}</span>
-                <button class="chat-delete-btn" data-delete-chat-id="${safeId}" title="Удалить этот чат" aria-label="Удалить чат">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M18 6 6 18M6 6l12 12"/>
-                    </svg>
-                </button>
+                <span class="chat-item-text">${safeTitle}${folderBadge}</span>
+                <span class="chat-item-actions">
+                    <button type="button" class="chat-act-btn chat-pin-btn${pinned ? ' pinned' : ''}" data-pin-chat-id="${safeId}" title="${pinned ? 'Открепить' : 'Закрепить'}" aria-label="${pinned ? 'Открепить чат' : 'Закрепить чат'}">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="${pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                    </button>
+                    <button type="button" class="chat-act-btn chat-folder-btn" data-folder-chat-id="${safeId}" title="Папка" aria-label="Назначить папку">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                    </button>
+                    <button type="button" class="chat-delete-btn" data-delete-chat-id="${safeId}" title="Удалить этот чат" aria-label="Удалить чат">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M18 6 6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </span>
             </div>
         `;
     }).join('');
@@ -1800,11 +1929,33 @@ function renderChatHistoryList(chats) {
         const chatId = el.dataset.chatId;
         if (chatId) {
             el.addEventListener('click', (e) => {
-                if (!e.target.closest('.chat-delete-btn')) {
+                if (!e.target.closest('.chat-delete-btn') && !e.target.closest('.chat-act-btn')) {
+                    if (window.quantaPrivateMode && typeof window.togglePrivateChat === 'function') {
+                        window.quantaPrivateMode = false;
+                        document.body.classList.remove('is-private-mode');
+                        const b = document.getElementById('privateModeBanner');
+                        if (b) b.hidden = true;
+                        const pb = document.getElementById('privateChatBtn');
+                        if (pb) pb.classList.remove('active');
+                    }
                     window.openLocalChat(chatId);
                 }
             });
         }
+    });
+
+    list.querySelectorAll('.chat-pin-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (window.QuantaChatOrg) window.QuantaChatOrg.togglePin(btn.dataset.pinChatId);
+        });
+    });
+
+    list.querySelectorAll('.chat-folder-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (window.QuantaChatOrg) window.QuantaChatOrg.assignFolderPrompt(btn.dataset.folderChatId);
+        });
     });
 
     list.querySelectorAll('.chat-delete-btn').forEach(btn => {
@@ -1817,6 +1968,8 @@ function renderChatHistoryList(chats) {
         }
     });
 }
+window.renderChatHistoryList = renderChatHistoryList;
+window.QuantaGetLastChats = function () { return _lastChatsForRender; };
 
 function markActiveChatInSidebar(chatId) {
     document.querySelectorAll('#firebaseChatList .sidebar-item').forEach(el => {
@@ -3359,6 +3512,136 @@ function flashSaved() {
 }
 
 // ---------- API ----------
+const API_PRESETS = {
+    openrouter: {
+        endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+        model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+        label: 'OpenRouter',
+        keyUrl: 'https://openrouter.ai/keys',
+        keyHint: 'Ключ OpenRouter (начинается с sk-or-). Есть бесплатные и платные модели.',
+        models: ['nvidia/nemotron-3-ultra-550b-a55b:free', 'google/gemma-3-27b-it:free', 'openrouter/free']
+    },
+    gemini: {
+        endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+        model: 'gemini-2.5-flash',
+        label: 'Google Gemini',
+        keyUrl: 'https://aistudio.google.com/apikey',
+        keyHint: 'Бесплатный ключ Google AI Studio (начинается с AIza…). Работает через OpenAI-совместимый эндпоинт Gemini.',
+        models: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash']
+    },
+    openai: {
+        endpoint: 'https://api.openai.com/v1/chat/completions',
+        model: 'gpt-4o-mini',
+        label: 'OpenAI',
+        keyUrl: 'https://platform.openai.com/api-keys',
+        keyHint: 'Ключ OpenAI Platform (начинается с sk-…). Нужен баланс на аккаунте OpenAI.',
+        models: ['gpt-4o-mini', 'gpt-4o', 'o4-mini', 'gpt-4.1-mini']
+    },
+    deepseek: {
+        endpoint: 'https://api.deepseek.com/chat/completions',
+        model: 'deepseek-chat',
+        label: 'DeepSeek',
+        keyUrl: 'https://platform.deepseek.com/api_keys',
+        keyHint: 'Ключ DeepSeek API (начинается с sk-…). Поддерживаются deepseek-chat и deepseek-reasoner.',
+        models: ['deepseek-chat', 'deepseek-reasoner']
+    },
+    groq: {
+        endpoint: 'https://api.groq.com/openai/v1/chat/completions',
+        model: 'llama-3.3-70b-versatile',
+        label: 'Groq',
+        keyUrl: 'https://console.groq.com/keys',
+        keyHint: 'Быстрый бесплатный ключ Groq (начинается с gsk_…).',
+        models: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'qwen/qwen3-32b']
+    },
+    mistral: {
+        endpoint: 'https://api.mistral.ai/v1/chat/completions',
+        model: 'mistral-small-latest',
+        label: 'Mistral AI',
+        keyUrl: 'https://console.mistral.ai/api-keys/',
+        keyHint: 'Ключ Mistral La Plateforme (есть бесплатный тариф Experiment).',
+        models: ['mistral-small-latest', 'mistral-large-latest', 'codestral-latest']
+    },
+    xai: {
+        endpoint: 'https://api.x.ai/v1/chat/completions',
+        model: 'grok-3-mini',
+        label: 'xAI (Grok)',
+        keyUrl: 'https://console.x.ai/',
+        keyHint: 'Ключ xAI Console (начинается с xai-…).',
+        models: ['grok-3-mini', 'grok-3']
+    },
+    together: {
+        endpoint: 'https://api.together.xyz/v1/chat/completions',
+        model: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+        label: 'Together AI',
+        keyUrl: 'https://api.together.ai/settings/api-keys',
+        keyHint: 'Ключ Together AI для открытых моделей (Llama, Qwen, DeepSeek).',
+        models: ['meta-llama/Llama-3.3-70B-Instruct-Turbo', 'Qwen/Qwen2.5-72B-Instruct-Turbo', 'deepseek-ai/DeepSeek-V3']
+    },
+    ollama: {
+        endpoint: 'http://localhost:11434/v1/chat/completions',
+        model: 'llama3',
+        label: 'Local Ollama',
+        keyUrl: 'https://ollama.com/',
+        keyHint: 'Локальная Ollama на вашем ПК — API-ключ не требуется.',
+        models: ['llama3', 'qwen2.5:7b', 'gemma3:4b', 'deepseek-r1:8b']
+    }
+};
+
+function detectPresetKey(endpoint) {
+    const ep = (endpoint || DEFAULT_ENDPOINT).toLowerCase();
+    if (ep.includes('generativelanguage.googleapis.com')) return 'gemini';
+    if (ep.includes('api.openai.com')) return 'openai';
+    if (ep.includes('api.deepseek.com')) return 'deepseek';
+    if (ep.includes('groq.com')) return 'groq';
+    if (ep.includes('mistral.ai')) return 'mistral';
+    if (ep.includes('api.x.ai')) return 'xai';
+    if (ep.includes('together.xyz')) return 'together';
+    if (/localhost|127\.0\.0\.1/.test(ep)) return 'ollama';
+    if (ep.includes('openrouter.ai')) return 'openrouter';
+    return '';
+}
+
+function renderProviderExtras() {
+    const epEl = $id('settingsEndpoint');
+    const guide = $id('apiProviderGuide');
+    const chips = $id('apiModelChips');
+    const activeKey = detectPresetKey(epEl ? epEl.value : DEFAULT_ENDPOINT);
+
+    document.querySelectorAll('.preset-btn[data-preset]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-preset') === activeKey);
+    });
+
+    const p = API_PRESETS[activeKey];
+    if (guide) {
+        if (p) {
+            guide.innerHTML = `${escapeHtml(p.keyHint)} <a href="${escapeAttr(p.keyUrl)}" target="_blank" rel="noopener noreferrer">Получить ключ →</a>`;
+            guide.hidden = false;
+        } else {
+            guide.hidden = true;
+        }
+    }
+    if (chips) {
+        if (p && p.models && p.models.length && activeKey !== 'openrouter') {
+            chips.innerHTML = p.models.map(m =>
+                `<button type="button" class="model-chip-btn" data-pick-model="${escapeAttr(m)}">${escapeHtml(m)}</button>`
+            ).join('');
+            chips.querySelectorAll('[data-pick-model]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const inp = $id('settingsModelName');
+                    if (inp) {
+                        inp.value = btn.getAttribute('data-pick-model');
+                        if (saveApiSettingsFromFields()) flashSaved();
+                    }
+                });
+            });
+            chips.hidden = false;
+        } else {
+            chips.innerHTML = '';
+            chips.hidden = true;
+        }
+    }
+}
+
 function renderApiKeyHint() {
     const hint = $id('settingsApiKeyWarn');
     const keyEl = $id('settingsApiKey');
@@ -3369,13 +3652,20 @@ function renderApiKeyHint() {
     let msg = '';
     if (/localhost|127\.0\.0\.1/.test(ep)) {
         msg = key ? '' : 'Для локальной Ollama ключ обычно не нужен.';
-    } else if (ep.includes('groq.com') && key.startsWith('sk-or-')) {
-        msg = 'Это ключ OpenRouter, а для Groq нужен свой ключ (начинается с gsk_).';
+    } else if (ep.includes('generativelanguage.googleapis.com') && key && !key.startsWith('AIza')) {
+        msg = 'Ключ Google Gemini (AI Studio) обычно начинается с AIza… Проверьте, что вставили правильный ключ.';
+    } else if (ep.includes('groq.com') && key && !key.startsWith('gsk_')) {
+        msg = 'Ключ Groq обычно начинается с gsk_… Проверьте, что это ключ именно от Groq.';
+    } else if (ep.includes('api.x.ai') && key && !key.startsWith('xai-')) {
+        msg = 'Ключ xAI (Grok) обычно начинается с xai-…';
+    } else if ((ep.includes('api.openai.com') || ep.includes('api.deepseek.com')) && key && !key.startsWith('sk-')) {
+        msg = 'Ключ этого провайдера обычно начинается с sk-…';
     } else if (ep.includes('openrouter.ai') && key && !key.startsWith('sk-or-')) {
-        msg = 'Ключ OpenRouter обычно начинается с sk-or-. Проверьте, что скопировали его целиком.';
+        msg = 'Ключ OpenRouter обычно начинается с sk-or-. Если вы используете ключ другого сервиса (Gemini, OpenAI, Groq…), выберите его пресет выше.';
     }
     hint.textContent = msg;
     hint.hidden = !msg;
+    renderProviderExtras();
 }
 
 function saveApiSettingsFromFields(opts = {}) {
@@ -3421,18 +3711,13 @@ window.saveApiSettings = function() {
 window.applyPreset = function(type) {
     const endpointInput = $id('settingsEndpoint');
     const modelInput = $id('settingsModelName');
-    const presets = {
-        openrouter: ['https://openrouter.ai/api/v1/chat/completions', 'nvidia/nemotron-3-ultra-550b-a55b:free', 'OpenRouter'],
-        ollama: ['http://localhost:11434/v1/chat/completions', 'llama3', 'Local Ollama'],
-        groq: ['https://api.groq.com/openai/v1/chat/completions', 'llama-3.3-70b-versatile', 'Groq']
-    };
-    const p = presets[type];
+    const p = API_PRESETS[type];
     if (!p) return;
-    if (endpointInput) endpointInput.value = p[0];
-    if (modelInput) modelInput.value = p[1];
+    if (endpointInput) endpointInput.value = p.endpoint;
+    if (modelInput) modelInput.value = p.model;
     if (saveApiSettingsFromFields()) flashSaved();
     renderApiKeyHint();
-    showToast('Пресет применён: ' + p[2]);
+    showToast('Пресет применён: ' + p.label);
 };
 
 function fillApiFields() {
@@ -6059,7 +6344,7 @@ async function askAI(prompt, opts = {}) {
     const chatId = window._turnChatId || window.currentChatId;
     // Чат, сохранённый из чужой ссылки: его текст писал другой человек — автопамять из ответов не берём
     const untrusted = !!opts.untrusted || (typeof isChatFromShare === 'function' && isChatFromShare(chatId));
-    const allowAutoMemory = !untrusted && !opts.skipAutoMemory;
+    const allowAutoMemory = !untrusted && !opts.skipAutoMemory && !window.quantaPrivateMode;
     _memoryNoticeQueue.length = 0;
     const messages = buildConversationMessages(hist, prompt, { allowAutoMemory });
 
@@ -6246,23 +6531,27 @@ const IMAGE_ASPECTS = {
 
 const IMAGE_STYLES = {
     auto: { label: 'Авто', suffix: '', negative: '' },
-    photo: { label: 'Фото', suffix: 'photorealistic photograph, natural lighting, sharp focus, fine detail, shot on a 35mm lens', negative: 'cartoon, illustration, painting, cgi, plastic skin' },
-    cinematic: { label: 'Кино', suffix: 'cinematic film still, dramatic lighting, shallow depth of field, rich color grading, anamorphic look', negative: 'cartoon, flat lighting' },
-    anime: { label: 'Аниме', suffix: 'anime style illustration, clean line art, cel shading, vibrant colors, detailed background', negative: 'photo, photorealistic, 3d render' },
-    art: { label: 'Цифровой арт', suffix: 'digital painting, concept art, highly detailed, dramatic composition', negative: 'photo' },
-    '3d': { label: '3D', suffix: '3d render, octane render, soft global illumination, subsurface scattering, studio lighting', negative: 'flat, 2d, sketch' },
-    oil: { label: 'Масло', suffix: 'oil painting on canvas, visible brush strokes, rich textures, classical fine art', negative: 'photo, 3d render' },
-    watercolor: { label: 'Акварель', suffix: 'watercolor painting, soft washes of color, paper texture, delicate details', negative: 'photo, 3d render' },
-    pixel: { label: 'Пиксель-арт', suffix: 'pixel art, 16-bit retro video game style, crisp pixels, limited color palette', negative: 'blurry, photo, smooth gradients' },
-    sketch: { label: 'Карандаш', suffix: 'pencil sketch, graphite drawing, detailed linework, cross-hatching, monochrome', negative: 'color, photo' },
-    comic: { label: 'Комикс', suffix: 'comic book art, bold ink outlines, halftone shading, dynamic composition', negative: 'photo, 3d render' },
-    fantasy: { label: 'Фэнтези', suffix: 'epic fantasy art, magical atmosphere, intricate details, dramatic lighting', negative: '' },
-    cyberpunk: { label: 'Киберпанк', suffix: 'cyberpunk style, neon lights, rainy night city, high contrast, futuristic details', negative: '' },
-    minimal: { label: 'Минимализм', suffix: 'minimalist flat illustration, simple shapes, clean composition, limited color palette, generous empty space', negative: 'clutter, noise, photo' },
-    logo: { label: 'Логотип', suffix: 'clean flat vector logo design, simple and memorable, centered on a plain white background', negative: 'photo, realistic, clutter, mockup, busy background' }
+    photo: { label: 'Фото (ультра-реализм)', suffix: 'raw candid photograph, shot on 35mm full-frame camera, natural daylight, authentic skin and material texture, crisp micro-contrast, balanced dynamic range, subtle natural film grain, realistic depth of field', negative: 'cartoon, illustration, painting, 3d render, cgi, plastic skin, airbrushed, oversaturated', model: 'flux-realism' },
+    portrait: { label: 'Портрет', suffix: 'editorial studio portrait photograph, 85mm f/1.8 lens, soft key lighting, catchlights in eyes, natural skin texture, shallow depth of field, high detail', negative: 'cartoon, cgi, plastic skin, distorted face, asymmetrical eyes', model: 'flux-realism' },
+    product: { label: 'Предметное фото', suffix: 'commercial product photography, clean minimalist studio cyclorama, softbox reflections, crisp focus, high-end advertising aesthetic, 8k detail', negative: 'clutter, messy background, cartoon, low quality', model: 'flux-realism' },
+    architecture: { label: 'Архитектура', suffix: 'architectural photography, golden hour sunlight, clean vertical lines, wide-angle tilt-shift lens, realistic materials, magazine quality', negative: 'cartoon, distorted perspective, blurry', model: 'flux-realism' },
+    cinematic: { label: 'Кино', suffix: 'cinematic film still, dramatic volumetric lighting, shallow depth of field, rich film color grading, anamorphic lens flare, 35mm cinema frame', negative: 'cartoon, flat lighting, amateur' },
+    anime: { label: 'Аниме', suffix: 'high-quality anime illustration, clean crisp line art, cel shading, expressive lighting, vibrant harmonious colors, detailed scenic background', negative: 'photo, photorealistic, 3d render' },
+    art: { label: 'Цифровой арт', suffix: 'masterpiece digital painting, concept art, highly detailed textures, dramatic composition, volumetric light', negative: 'photo, blurry' },
+    '3d': { label: '3D', suffix: '3d render, octane render, physically based materials, soft global illumination, subsurface scattering, studio lighting', negative: 'flat, 2d, sketch' },
+    isometric: { label: 'Изометрия 3D', suffix: 'isometric 3d miniature diorama, clean soft studio lighting, tactile matte materials, intricate cute details, pastel harmony', negative: 'flat, blurry, cluttered' },
+    oil: { label: 'Масло', suffix: 'oil painting on canvas, expressive visible brush strokes, rich impasto textures, classical fine art', negative: 'photo, 3d render' },
+    watercolor: { label: 'Акварель', suffix: 'watercolor painting on textured cold-press paper, soft pigment washes, delicate luminous details', negative: 'photo, 3d render' },
+    pixel: { label: 'Пиксель-арт', suffix: 'pixel art, 16-bit retro video game style, crisp pixel grid, cohesive limited color palette', negative: 'blurry, photo, smooth gradients' },
+    sketch: { label: 'Карандаш', suffix: 'pencil sketch on fine paper, graphite drawing, detailed linework, cross-hatching, monochrome', negative: 'color, photo' },
+    comic: { label: 'Комикс', suffix: 'comic book art, bold ink outlines, halftone shading, dynamic framing', negative: 'photo, 3d render' },
+    fantasy: { label: 'Фэнтези', suffix: 'epic fantasy concept art, magical atmosphere, intricate ornate details, dramatic cinematic lighting', negative: '' },
+    cyberpunk: { label: 'Киберпанк', suffix: 'cyberpunk cityscape, neon reflections on wet asphalt, rainy night, high contrast, futuristic details', negative: '' },
+    minimal: { label: 'Минимализм', suffix: 'minimalist flat vector illustration, clean geometric shapes, balanced negative space, limited palette', negative: 'clutter, noise, photo' },
+    logo: { label: 'Логотип', suffix: 'clean flat vector logo design, iconic, scalable, centered on a solid white background', negative: 'photo, realistic, clutter, mockup, busy background, text artifacts' }
 };
 
-const IMAGE_BASE_NEGATIVE = 'blurry, low quality, watermark, deformed';
+const IMAGE_BASE_NEGATIVE = 'blurry, low quality, lowres, watermark, signature, deformed, extra fingers, bad anatomy, jpeg artifacts';
 const IMAGE_PROMPT_MODEL = 'nvidia/nemotron-3.5-lightning:free';
 const HAS_CYRILLIC_RE = /[а-яёіїєўґ]/i;
 
@@ -6370,7 +6659,7 @@ function buildImageUrl(p) {
         'width=' + p.width,
         'height=' + p.height,
         'seed=' + p.seed,
-        'model=flux',
+        'model=' + encodeURIComponent(p.model || 'flux'),
         'nologo=true',
         'nofeed=true',
         'enhance=' + (p.serverEnhance ? 'true' : 'false')
@@ -6590,7 +6879,8 @@ window.startImageGeneration = async function(promptText, override = null) {
         height = IMAGE_ASPECTS[aspectKey].height;
     }
     const seed = (!variant && opt.seed != null) ? opt.seed : randomImageSeed();
-    const primaryUrl = buildImageUrl({ prompt: finalPrompt, width, height, seed, negative, serverEnhance: prep.serverEnhance });
+    const imgModel = style.model || 'flux';
+    const primaryUrl = buildImageUrl({ prompt: finalPrompt, width, height, seed, negative, serverEnhance: prep.serverEnhance, model: imgModel });
 
     const metaBase = [aspectKey, `${width}×${height}`, 'сид ' + seed];
     if (styleId !== 'auto') metaBase.push('стиль: ' + style.label);
@@ -6701,14 +6991,18 @@ window.startImageGeneration = async function(promptText, override = null) {
 
     imgEl.onerror = function() {
         const attempt = parseInt(imgEl.dataset.attempt || '0', 10);
-        if (attempt < 2) {
-            // Запасные адреса — с тем же форматом картинки
+        if (attempt < 3) {
+            // Запасная цепочка: flux -> turbo -> pollinations.ai/p/
             imgEl.dataset.attempt = String(attempt + 1);
             const fallbackSeed = randomImageSeed();
             const enc = encodeURIComponent(finalPrompt);
-            imgEl.src = attempt === 0
-                ? `https://image.pollinations.ai/prompt/${enc}?width=${width}&height=${height}&seed=${fallbackSeed}&nologo=true&nofeed=true&model=turbo`
-                : `https://pollinations.ai/p/${enc}?width=${width}&height=${height}&seed=${fallbackSeed}&nologo=true`;
+            if (attempt === 0 && imgModel !== 'flux') {
+                imgEl.src = `https://image.pollinations.ai/prompt/${enc}?width=${width}&height=${height}&seed=${fallbackSeed}&nologo=true&nofeed=true&model=flux`;
+            } else if (attempt <= 1) {
+                imgEl.src = `https://image.pollinations.ai/prompt/${enc}?width=${width}&height=${height}&seed=${fallbackSeed}&nologo=true&nofeed=true&model=turbo`;
+            } else {
+                imgEl.src = `https://pollinations.ai/p/${enc}?width=${width}&height=${height}&seed=${fallbackSeed}&nologo=true`;
+            }
             return;
         }
 

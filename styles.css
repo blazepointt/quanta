@@ -6,8 +6,8 @@
     --bg-input: var(--lt-141414, #141414);
     --bg-hover: var(--lt-1c1c1c, #1c1c1c);
     --text-primary: var(--lt-ffffff, #ffffff);
-    --text-secondary: var(--lt-c2c2c2, #c2c2c2);
-    --text-muted: var(--lt-8a8a8a, #8a8a8a);
+    --text-secondary: var(--lt-c2c2c2, #c8c8cc);
+    --text-muted: var(--lt-8a8a8a, #9ca3af);
     --accent: var(--lt-ffffff, #ffffff);
     --accent-hover: var(--lt-e5e5e5, #e5e5e5);
     --accent-glow: var(--lt-w08, rgba(255, 255, 255, 0.08));
@@ -2804,11 +2804,11 @@ html[data-theme="light"] {
     --lt-444444: #b8b8bf;
     --lt-4ade80: #15803d;
     --lt-5a5a5a: #9a9aa3;
-    --lt-6a6a6a: #85858e;
+    --lt-6a6a6a: #575760;
     --lt-86efac: #15803d;
-    --lt-8a8a8a: #6b6b74;
-    --lt-94a3b8: #64748b;
-    --lt-9a9a9a: #7a7a83;
+    --lt-8a8a8a: #52525b;
+    --lt-94a3b8: #475569;
+    --lt-9a9a9a: #52525b;
     --lt-b72: rgba(0, 0, 0, 0.35);
     --lt-b75: rgba(0, 0, 0, 0.4);
     --lt-b85: rgba(255, 255, 255, 0.88);
@@ -3175,3 +3175,648 @@ code.hljs { color: var(--text-primary); }
 .hljs-strong { font-weight: 600; }
 .hljs-addition { color: var(--hl-add); background: var(--hl-add-bg); }
 .hljs-deletion { color: var(--hl-del); background: var(--hl-del-bg); }
+
+/* ===== Accessibility, Skip Link, Keyboard Navigation & Compliance UI ===== */
+.skip-link {
+    position: fixed;
+    top: -100px;
+    left: 12px;
+    z-index: 9999;
+    background: var(--text-primary);
+    color: var(--bg-primary);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    transition: top 0.15s ease;
+}
+.skip-link:focus {
+    top: 12px;
+}
+
+.sidebar-btn-item {
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.header-lang-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    max-width: 118px;
+    min-height: 32px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+.header-lang-select:hover {
+    border-color: var(--text-muted);
+    background: var(--bg-hover);
+}
+.header-lang-select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.composer-legal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 12px;
+    margin-top: 4px;
+    font-size: 0.73rem;
+    color: var(--text-muted);
+}
+.composer-legal a,
+.composer-legal button {
+    color: var(--text-muted);
+    text-decoration: none;
+    background: none;
+    border: none;
+    font: inherit;
+    cursor: pointer;
+    padding: 2px 3px;
+    border-radius: 4px;
+}
+.composer-legal a:hover,
+.composer-legal button:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
+}
+
+/* Cookie / Storage Consent Banner (Equal-weight buttons, no dark patterns) */
+.cookie-banner {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: 760px;
+    margin: 0 auto;
+    z-index: 2100;
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: 16px;
+    padding: 16px 18px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.cookie-banner[hidden] { display: none !important; }
+.cookie-banner-title {
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+.cookie-banner-text {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+.cookie-banner-text a {
+    color: var(--text-primary);
+    text-decoration: underline;
+}
+.cookie-banner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+}
+.cookie-btn {
+    flex: 1 1 140px;
+    min-height: 38px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-light);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.cookie-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--text-muted);
+}
+
+/* Consent Checkboxes in Auth / Cookie Modals */
+.consent-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-input);
+    margin-bottom: 10px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--text-primary);
+    cursor: pointer;
+    text-align: left;
+}
+.consent-check input[type="checkbox"] {
+    margin-top: 3px;
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+.consent-check a {
+    color: var(--text-primary);
+    text-decoration: underline;
+}
+.consent-error {
+    color: var(--danger);
+    font-size: 0.82rem;
+    margin: 4px 0 10px;
+    font-weight: 500;
+}
+
+.cookie-cat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 14px 0 18px;
+    text-align: left;
+}
+.cookie-cat-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-input);
+}
+.cookie-cat-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 3px;
+}
+.cookie-cat-desc {
+    font-size: 0.79rem;
+    color: var(--text-secondary);
+    line-height: 1.45;
+}
+
+/* RTL Support (Arabic) */
+html[dir="rtl"] .sidebar {
+    border-right: none;
+    border-left: 1px solid var(--border);
+}
+html[dir="rtl"] .sidebar-btn-item {
+    text-align: right;
+}
+html[dir="rtl"] .consent-check,
+html[dir="rtl"] .cookie-cat-list {
+    text-align: right;
+}
+
+/* ===== Smooth UI & Micro-Animations ===== */
+@keyframes quantaFadeUp {
+    from { opacity: 0; transform: translateY(14px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes quantaFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+}
+
+@keyframes quantaMsgIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes quantaOverlayIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes quantaModalIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes quantaTabIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes quantaDropdownIn {
+    from { opacity: 0; transform: translateY(6px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes quantaBannerUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Welcome screen entrance & subtle float */
+.welcome-logo {
+    animation: quantaFadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both,
+               quantaFloat 5.5s ease-in-out 0.65s infinite;
+    will-change: transform;
+}
+.welcome-greeting {
+    animation: quantaFadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+.app-main.is-welcome .input-container {
+    animation: quantaFadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+}
+
+/* Chat messages smooth appearance */
+.msg-row,
+.msg-user,
+.msg-ai {
+    animation: quantaMsgIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Composer focus glow */
+.input-wrapper {
+    transition: border-color 0.22s ease, box-shadow 0.25s ease, transform 0.2s ease;
+}
+.input-wrapper:focus-within {
+    box-shadow: 0 0 0 3px var(--accent-glow), 0 8px 28px rgba(0, 0, 0, 0.22);
+}
+
+/* Tactile buttons & icons */
+.new-chat-btn,
+.sidebar-item,
+.header-icon-btn,
+.tool-btn,
+.send-btn,
+.model-btn-badge,
+.set-btn,
+.modal-btn,
+.cookie-btn,
+.auth-google-btn {
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease,
+                transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+.sidebar-item:hover {
+    transform: translateX(3px);
+}
+html[dir="rtl"] .sidebar-item:hover {
+    transform: translateX(-3px);
+}
+.new-chat-btn:hover,
+.auth-google-btn:hover,
+.cookie-btn:hover {
+    transform: translateY(-1px);
+}
+.new-chat-btn:active,
+.sidebar-item:active,
+.header-icon-btn:active,
+.tool-btn:active,
+.set-btn:active,
+.modal-btn:active,
+.cookie-btn:active,
+.auth-google-btn:active {
+    transform: scale(0.96);
+}
+
+.header-icon-btn:hover svg,
+.tool-btn:hover svg {
+    transform: scale(1.1);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#headerSettingsBtn svg,
+#sidebarSettingsBtn svg {
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#headerSettingsBtn:hover svg,
+#sidebarSettingsBtn:hover svg {
+    transform: rotate(60deg);
+}
+
+.send-btn:not(:disabled):hover {
+    transform: translateY(-1px) scale(1.04);
+    box-shadow: 0 4px 14px var(--accent-glow);
+}
+.send-btn:not(:disabled):active {
+    transform: scale(0.94);
+}
+
+/* Scroll-to-bottom button smooth hover */
+.scroll-bottom-btn {
+    transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
+}
+.scroll-bottom-btn:hover {
+    transform: translateY(-2px);
+}
+
+/* Modals, tabs, dropdowns & cookie banner */
+.modal-overlay.open {
+    animation: quantaOverlayIn 0.2s ease both;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+.modal-overlay.open .modal-box {
+    animation: quantaModalIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.settings-panel.active {
+    animation: quantaTabIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.model-dropdown-menu {
+    animation: quantaDropdownIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform-origin: bottom right;
+}
+.cookie-banner:not([hidden]) {
+    animation: quantaBannerUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Generated images & code blocks subtle hover polish */
+.generated-img-element {
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease;
+}
+.generated-img-element:hover {
+    transform: scale(1.015);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+/* API Provider Presets & Model Quick Chips */
+.preset-btn.active {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+    font-weight: 600;
+}
+.api-model-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+.model-chip-btn {
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.15s ease;
+}
+.model-chip-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    border-color: var(--text-muted);
+    transform: translateY(-1px);
+}
+.model-chip-btn:active {
+    transform: scale(0.96);
+}
+
+/* ===== Folders, Pin, Private Chat, Live Preview & Mermaid ===== */
+.chat-folder-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 2px 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.chat-folder-bar::-webkit-scrollbar { display: none; }
+.folder-pill {
+    flex-shrink: 0;
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.folder-pill:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+.folder-pill.active {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+}
+.folder-pill-add {
+    padding: 3px 8px;
+    font-weight: 700;
+}
+
+.chat-folder-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--bg-hover);
+    color: var(--text-muted);
+    font-size: 0.67rem;
+    vertical-align: middle;
+}
+.chat-item-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+.chat-act-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.sidebar-item:hover .chat-act-btn,
+.sidebar-item:focus-within .chat-act-btn,
+.chat-act-btn.pinned {
+    opacity: 1;
+}
+.chat-act-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+.chat-act-btn.pinned {
+    color: var(--accent);
+}
+
+/* Private / Incognito Chat Mode */
+.header-icon-btn.active {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+.private-mode-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 14px;
+    margin: 8px auto 0;
+    max-width: 720px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px dashed var(--border-light);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    animation: quantaFadeUp 0.25s ease both;
+}
+.private-mode-banner[hidden] { display: none !important; }
+.private-exit-btn {
+    background: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font: inherit;
+    font-size: 0.76rem;
+    cursor: pointer;
+}
+.private-exit-btn:hover { background: var(--bg-hover); }
+
+/* Live Code Preview Modal */
+.code-preview-box {
+    width: min(960px, 95vw) !important;
+    max-width: 960px !important;
+    height: min(82vh, 760px);
+    display: flex;
+    flex-direction: column;
+    padding: 14px !important;
+}
+.code-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+}
+.code-preview-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.code-preview-stage {
+    flex: 1;
+    margin-top: 10px;
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    border: 1px solid var(--border-light);
+}
+.code-preview-frame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #ffffff;
+    transition: width 0.25s ease;
+}
+.code-preview-frame.is-mobile {
+    width: 390px;
+    max-width: 100%;
+    box-shadow: 0 0 0 1px var(--border-light);
+}
+.code-preview-btn {
+    color: var(--accent) !important;
+    font-weight: 600 !important;
+}
+
+/* Mermaid Diagrams & KaTeX Math */
+.mermaid-diagram-box {
+    padding: 16px;
+    overflow-x: auto;
+    display: flex;
+    justify-content: center;
+    background: var(--bg-card);
+}
+.mermaid-diagram-box svg {
+    max-width: 100%;
+    height: auto;
+}
+.mermaid-loading,
+.mermaid-error {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    padding: 8px;
+}
+.katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 0;
+}
+
+/* Mobile Header Polish */
+@media (max-width: 520px) {
+    .header-lang-select {
+        max-width: 72px;
+        padding: 4px 6px;
+        font-size: 0.72rem;
+    }
+    .chat-act-btn { opacity: 0.85; }
+}
+
+/* Respect user motion preferences (Accessibility) */
+@media (prefers-reduced-motion: reduce) {
+    .welcome-logo,
+    .welcome-greeting,
+    .app-main.is-welcome .input-container,
+    .msg-row,
+    .msg-user,
+    .msg-ai,
+    .modal-overlay.open,
+    .modal-overlay.open .modal-box,
+    .settings-panel.active,
+    .model-dropdown-menu,
+    .cookie-banner:not([hidden]) {
+        animation: none !important;
+    }
+    .sidebar-item:hover,
+    .new-chat-btn:hover,
+    .auth-google-btn:hover,
+    .cookie-btn:hover,
+    .send-btn:hover,
+    .scroll-bottom-btn:hover,
+    .generated-img-element:hover,
+    #headerSettingsBtn:hover svg,
+    #sidebarSettingsBtn:hover svg {
+        transform: none !important;
+    }
+}

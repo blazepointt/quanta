@@ -30,7 +30,8 @@
     <meta name="keywords" content="quanta, quanta ai, quanta ai blazepointt, blazepoint, blazepointt, ии чат, нейросеть онлайн, чат с ии бесплатно, генерация изображений, голосовой ассистент">
     <meta name="author" content="Blazepoint">
     <meta name="robots" content="index, follow, max-image-preview:large">
-    <meta name="referrer" content="no-referrer-when-downgrade">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https://image.pollinations.ai https://pollinations.ai https://lh3.googleusercontent.com https://www.google.com https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' blob: https://*.firebaseapp.com https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; base-uri 'self'; form-action 'self';">
     <link rel="canonical" href="https://blazepointt.github.io/quanta/">
 
     <!-- Название сайта и автор для поисковиков -->
@@ -92,14 +93,15 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="styles.css?v=2.4">
+    <link rel="stylesheet" href="styles.css?v=2.9">
     <!-- Fonts load without blocking first paint; system fonts are the fallback -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"></noscript>
     <!-- Markdown parser -->
-    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js" crossorigin="anonymous" defer></script>
 </head>
 <body>
+    <a class="skip-link" href="#mainInput" data-i18n="skip_to_main">Перейти к основному содержимому</a>
     <noscript>
         <div class="noscript-note">
             <p><b>Quanta AI</b> от Blazepoint (blazepointt) — бесплатный ИИ-чат: ответы нейросети, помощь с кодом, картинки, презентации и голосовой разговор.</p>
@@ -117,75 +119,77 @@
                     <img class="brand-mark" src="assets/logo-mark-1x.webp" srcset="assets/logo-mark-1x.webp 1x, assets/logo-mark-2x.webp 2x, assets/logo-mark-3x.webp 3x" width="44" height="26" alt="" decoding="async">
                     <span>Quanta AI</span>
                 </a>
-                <button class="sidebar-close-btn" onclick="toggleSidebar(false)" aria-label="Закрыть меню">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                <button class="sidebar-close-btn" type="button" onclick="toggleSidebar(false)" aria-label="Закрыть меню" data-i18n-aria="close_menu">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
                 </button>
             </div>
 
-            <button class="new-chat-btn" onclick="startNewChat(); closeSidebarIfMobile();">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button class="new-chat-btn" type="button" onclick="startNewChat(); closeSidebarIfMobile();">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 5v14M5 12h14"/>
                 </svg>
-                Новый чат
+                <span data-i18n="new_chat">Новый чат</span>
             </button>
 
             <div class="sidebar-section-header">
-                <span class="sidebar-section-label">Быстрые сценарии</span>
+                <span class="sidebar-section-label" data-i18n="quick_actions">Быстрые сценарии</span>
             </div>
-            <div class="sidebar-item" onclick="runQuickAction('cluster'); closeSidebarIfMobile();">
-                <svg class="item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-                <span>Анализ отчётов и кластеры</span>
-            </div>
-            <div class="sidebar-item" onclick="runQuickAction('slides'); closeSidebarIfMobile();">
-                <svg class="item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                <span>Генерация презентаций</span>
-            </div>
-            <div class="sidebar-item" onclick="runQuickAction('code'); closeSidebarIfMobile();">
-                <svg class="item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                <span>Код и разработка</span>
-            </div>
+            <button type="button" class="sidebar-item sidebar-btn-item" onclick="runQuickAction('cluster'); closeSidebarIfMobile();">
+                <svg class="item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                <span data-i18n="qa_cluster">Анализ отчётов и кластеры</span>
+            </button>
+            <button type="button" class="sidebar-item sidebar-btn-item" onclick="runQuickAction('slides'); closeSidebarIfMobile();">
+                <svg class="item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <span data-i18n="qa_slides">Генерация презентаций</span>
+            </button>
+            <button type="button" class="sidebar-item sidebar-btn-item" onclick="runQuickAction('code'); closeSidebarIfMobile();">
+                <svg class="item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                <span data-i18n="qa_code">Код и разработка</span>
+            </button>
 
             <!-- Chat History Header with Clear All Button -->
             <div class="sidebar-section-header" style="margin-top: 10px;">
-                <span class="sidebar-section-label">История чатов</span>
-                <button class="clear-history-btn" id="clearHistoryBtn" onclick="promptClearAllChats()" title="Очистить всю историю">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <span class="sidebar-section-label" data-i18n="chat_history">История чатов</span>
+                <button class="clear-history-btn" type="button" id="clearHistoryBtn" onclick="promptClearAllChats()" title="Очистить всю историю" data-i18n-title="clear">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
                     </svg>
-                    <span>Очистить</span>
+                    <span data-i18n="clear">Очистить</span>
                 </button>
             </div>
 
             <div class="chat-search-wrap" id="chatSearchWrap" style="display:none;">
-                <input type="search" id="chatSearchInput" placeholder="Поиск по чатам" autocomplete="off" aria-label="Поиск по чатам">
+                <input type="search" id="chatSearchInput" placeholder="Поиск по чатам" data-i18n-placeholder="search_chats" autocomplete="off" aria-label="Поиск по чатам" data-i18n-aria="search_chats">
             </div>
 
+            <div class="chat-folder-bar" id="chatFolderBar" role="tablist" aria-label="Папки чатов"></div>
+
             <div class="sidebar-history" id="firebaseChatList">
-                <div class="sidebar-item history-empty" id="chatHistoryPlaceholder">Войдите через Google, чтобы синхронизировать историю диалогов</div>
+                <div class="sidebar-item history-empty" id="chatHistoryPlaceholder" data-i18n="history_placeholder">Войдите через Google, чтобы синхронизировать историю диалогов</div>
             </div>
 
             <div class="sidebar-bottom">
                 <button class="sidebar-item" id="sidebarInstallBtn" type="button" hidden onclick="installQuantaApp(); closeSidebarIfMobile();" title="Установить Quanta как приложение" style="border:none; background:transparent; width:100%; text-align:left; cursor:pointer;">
                     <svg class="item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="m9 8 3 3 3-3"/><path d="M12 5v6"/></svg>
-                    <span>Установить приложение</span>
+                    <span data-i18n="install_app">Установить приложение</span>
                 </button>
-                <button class="sidebar-item" id="sidebarSettingsBtn" onclick="openSettingsModal(); closeSidebarIfMobile();" title="Настройки (Ctrl+,)" style="border:none; background:transparent; width:100%; text-align:left; cursor:pointer;">
-                    <svg class="item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <button class="sidebar-item" id="sidebarSettingsBtn" type="button" onclick="openSettingsModal(); closeSidebarIfMobile();" title="Настройки (Ctrl+,)" style="border:none; background:transparent; width:100%; text-align:left; cursor:pointer;">
+                    <svg class="item-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <circle cx="12" cy="12" r="3"/>
                         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                     </svg>
-                    <span>Настройки</span>
+                    <span data-i18n="settings">Настройки</span>
                 </button>
 
                 <div id="authContainer">
-                    <button class="auth-google-btn" id="googleSignInBtn" onclick="signInWithGoogle()">
-                        <svg class="google-g-icon" viewBox="0 0 48 48">
+                    <button class="auth-google-btn" type="button" id="googleSignInBtn" onclick="signInWithGoogle()">
+                        <svg class="google-g-icon" viewBox="0 0 48 48" aria-hidden="true">
                             <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
                             <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
                             <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
                             <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
                         </svg>
-                        <span>Войти через Google</span>
+                        <span data-i18n="sign_in_google">Войти через Google</span>
                     </button>
                 </div>
             </div>
@@ -204,14 +208,18 @@
                 </div>
 
                 <div class="header-actions">
-                    <button class="header-icon-btn" id="headerShareBtn" type="button" hidden onclick="openShareDialog()" title="Поделиться чатом" aria-label="Поделиться чатом">
+                    <select id="uiLangSelect" class="header-lang-select" aria-label="Язык интерфейса" data-i18n-aria="lang_label" title="Язык интерфейса" data-i18n-title="lang_label"></select>
+                    <button class="header-icon-btn" id="privateChatBtn" type="button" aria-pressed="false" title="Приватный чат (без сохранения в историю и память)" aria-label="Приватный чат">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>
+                    </button>
+                    <button class="header-icon-btn" id="headerShareBtn" type="button" hidden onclick="openShareDialog()" title="Поделиться чатом" data-i18n-title="share_chat" aria-label="Поделиться чатом" data-i18n-aria="share_chat">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg>
                     </button>
-                    <button class="header-icon-btn" onclick="startNewChat()" title="Новый диалог (Ctrl+K)" aria-label="Новый диалог">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                    <button class="header-icon-btn" type="button" onclick="startNewChat()" title="Новый диалог (Ctrl+K)" data-i18n-title="new_dialog" aria-label="Новый диалог" data-i18n-aria="new_dialog">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                     </button>
-                    <button class="header-icon-btn" id="headerSettingsBtn" onclick="openSettingsModal()" title="Настройки (Ctrl+,)" aria-label="Настройки">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <button class="header-icon-btn" type="button" id="headerSettingsBtn" onclick="openSettingsModal()" title="Настройки (Ctrl+,)" data-i18n-title="settings" aria-label="Настройки" data-i18n-aria="settings">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <circle cx="12" cy="12" r="3"/>
                             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                         </svg>
@@ -221,6 +229,10 @@
 
             <!-- Scrollable Chat Body -->
             <div class="chat-container" id="chatContainer">
+                <div class="private-mode-banner" id="privateModeBanner" role="status" hidden>
+                    <span><strong>Приватный чат:</strong> сообщения не сохраняются в историю и не попадают в память</span>
+                    <button type="button" class="private-exit-btn" id="privateModeExitBtn">Выйти</button>
+                </div>
                 <!-- Welcome greeting screen -->
                 <div class="welcome-view" id="welcomeScreen">
                     <h1 class="sr-only">Quanta AI — бесплатный ИИ-чат от Blazepoint (blazepointt)</h1>
@@ -270,36 +282,39 @@
                         <textarea
                             class="input-textarea" enterkeyhint="send" autocomplete="off" 
                             placeholder="Задайте вопрос или прикрепите файл..." 
+                            data-i18n-placeholder="input_placeholder"
+                            aria-label="Задайте вопрос или прикрепите файл..."
+                            data-i18n-aria="input_placeholder"
                             id="mainInput" 
                             rows="1"
                         ></textarea>
 
                         <div class="input-actions">
                             <div class="input-tools">
-                                <button class="tool-btn" title="Загрузить файл или фото" onclick="triggerFileUpload()">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <button type="button" class="tool-btn" title="Загрузить файл или фото" data-i18n-title="tool_upload" aria-label="Загрузить файл или фото" data-i18n-aria="tool_upload" onclick="triggerFileUpload()">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                                         <polyline points="17 8 12 3 7 8"/>
                                         <line x1="12" y1="3" x2="12" y2="15"/>
                                     </svg>
                                 </button>
-                                <button class="tool-btn" title="Сгенерировать ИИ-картинку" onclick="triggerImageGen()">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <button type="button" class="tool-btn" title="Сгенерировать ИИ-картинку" data-i18n-title="tool_image" aria-label="Сгенерировать ИИ-картинку" data-i18n-aria="tool_image" onclick="triggerImageGen()">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
                                         <circle cx="8.5" cy="8.5" r="1.5"/>
                                         <polyline points="21 15 16 10 5 21"/>
                                     </svg>
                                 </button>
-                                <button class="tool-btn" id="voiceBtn" title="Голосовой ввод" onclick="startVoiceInput()">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <button type="button" class="tool-btn" id="voiceBtn" title="Голосовой ввод" data-i18n-title="tool_voice" aria-label="Голосовой ввод" data-i18n-aria="tool_voice" onclick="startVoiceInput()">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
                                         <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
                                         <line x1="12" y1="19" x2="12" y2="23"/>
                                         <line x1="8" y1="23" x2="16" y2="23"/>
                                     </svg>
                                 </button>
-                                <button type="button" class="tool-btn" id="webSearchToggle" onclick="toggleWebSearch()" title="Веб-поиск">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <button type="button" class="tool-btn" id="webSearchToggle" onclick="toggleWebSearch()" title="Веб-поиск" data-i18n-title="tool_web" aria-label="Веб-поиск" data-i18n-aria="tool_web">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <circle cx="12" cy="12" r="10"></circle>
                                         <line x1="2" y1="12" x2="22" y2="12"></line>
                                         <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
@@ -311,13 +326,13 @@
                                 <div class="model-select-wrapper">
                                     <button class="model-btn-badge" id="modelDropdownBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="modelDropdownMenu" onclick="toggleModelDropdown()">
                                         <span id="modeLabel">GPT-OSS 20B</span>
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                                     </button>
                                     <div class="model-dropdown-menu" id="modelDropdownMenu" role="listbox" aria-label="Выбор модели"></div>
                                 </div>
 
-                                <button class="send-btn" id="sendBtn" onclick="handleSendOrStop()" title="Отправить" aria-label="Отправить">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <button type="button" class="send-btn" id="sendBtn" onclick="handleSendOrStop()" title="Отправить" data-i18n-title="send" aria-label="Отправить" data-i18n-aria="send">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <line x1="12" y1="19" x2="12" y2="5"/>
                                         <polyline points="5 12 12 5 19 12"/>
                                     </svg>
@@ -326,7 +341,15 @@
                         </div>
                     </div>
                 </div>
-                <div class="composer-note" id="composerNote">Quanta AI может ошибаться. Проверяйте важную информацию.</div>
+                <div class="composer-note" id="composerNote" data-i18n="composer_note">Quanta AI может ошибаться. Проверяйте важную информацию.</div>
+                <nav class="composer-legal" aria-label="Правовая информация">
+                    <a href="privacy.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_privacy">Конфиденциальность</a>
+                    <a href="terms.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_terms">Оферта</a>
+                    <a href="cookies.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_cookies">Cookie</a>
+                    <a href="refund.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_refund">Возврат</a>
+                    <a href="licenses.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_licenses">Лицензии и SDK</a>
+                    <button type="button" onclick="openCookiePreferences()" data-i18n="cookie_settings_btn">Настройки Cookie</button>
+                </nav>
             </div>
         </main>
     </div>
@@ -342,18 +365,19 @@
             </div>
 
             <div class="settings-tabs" role="tablist" aria-label="Разделы настроек">
-                <button type="button" class="settings-tab active" role="tab" id="settings-tab-personal" aria-controls="settings-panel-personal" aria-selected="true" data-settings-tab="personal" data-icon="user">Персонализация</button>
-                <button type="button" class="settings-tab" role="tab" id="settings-tab-memory" aria-controls="settings-panel-memory" aria-selected="false" tabindex="-1" data-settings-tab="memory" data-icon="brain">Память</button>
-                <button type="button" class="settings-tab" role="tab" id="settings-tab-look" aria-controls="settings-panel-look" aria-selected="false" tabindex="-1" data-settings-tab="look" data-icon="palette">Оформление</button>
-                <button type="button" class="settings-tab" role="tab" id="settings-tab-chat" aria-controls="settings-panel-chat" aria-selected="false" tabindex="-1" data-settings-tab="chat" data-icon="chat">Чат</button>
-                <button type="button" class="settings-tab" role="tab" id="settings-tab-api" aria-controls="settings-panel-api" aria-selected="false" tabindex="-1" data-settings-tab="api" data-icon="key">API</button>
-                <button type="button" class="settings-tab" role="tab" id="settings-tab-data" aria-controls="settings-panel-data" aria-selected="false" tabindex="-1" data-settings-tab="data" data-icon="database">Данные</button>
-                <button type="button" class="settings-tab" role="tab" id="settings-tab-app" aria-controls="settings-panel-app" aria-selected="false" tabindex="-1" data-settings-tab="app" data-icon="smartphone">Приложение</button>
+                <button type="button" class="settings-tab active" role="tab" id="settings-tab-personal" aria-controls="settings-panel-personal" aria-selected="true" data-settings-tab="personal" data-icon="user" data-i18n="tab_personal">Персонализация</button>
+                <button type="button" class="settings-tab" role="tab" id="settings-tab-memory" aria-controls="settings-panel-memory" aria-selected="false" tabindex="-1" data-settings-tab="memory" data-icon="brain" data-i18n="tab_memory">Память</button>
+                <button type="button" class="settings-tab" role="tab" id="settings-tab-look" aria-controls="settings-panel-look" aria-selected="false" tabindex="-1" data-settings-tab="look" data-icon="palette" data-i18n="tab_look">Оформление</button>
+                <button type="button" class="settings-tab" role="tab" id="settings-tab-chat" aria-controls="settings-panel-chat" aria-selected="false" tabindex="-1" data-settings-tab="chat" data-icon="chat" data-i18n="tab_chat">Чат</button>
+                <button type="button" class="settings-tab" role="tab" id="settings-tab-api" aria-controls="settings-panel-api" aria-selected="false" tabindex="-1" data-settings-tab="api" data-icon="key" data-i18n="tab_api">API</button>
+                <button type="button" class="settings-tab" role="tab" id="settings-tab-data" aria-controls="settings-panel-data" aria-selected="false" tabindex="-1" data-settings-tab="data" data-icon="database" data-i18n="tab_data">Данные</button>
+                <button type="button" class="settings-tab" role="tab" id="settings-tab-app" aria-controls="settings-panel-app" aria-selected="false" tabindex="-1" data-settings-tab="app" data-icon="smartphone" data-i18n="tab_app">Приложение</button>
             </div>
 
             <div class="settings-body">
                 <!-- Персонализация -->
                 <section class="settings-panel active" role="tabpanel" id="settings-panel-personal" aria-labelledby="settings-tab-personal" data-settings-panel="personal">
+                    <div class="set-tip" data-i18n="pz_optional_hint">Все поля ниже необязательны. Не вводите пароли, паспортные данные или номера банковских карт.</div>
                     <div class="set-row">
                         <div class="set-row-text">
                             <div class="set-label">Персонализация ответов</div>
@@ -491,7 +515,13 @@
 
                 <!-- Оформление -->
                 <section class="settings-panel" role="tabpanel" id="settings-panel-look" aria-labelledby="settings-tab-look" data-settings-panel="look" hidden>
-                    <div class="set-subtitle set-subtitle-first">Тема</div>
+                    <div class="set-subtitle set-subtitle-first" data-i18n="ui_lang_setting">Язык интерфейса</div>
+                    <div class="set-field" style="margin-bottom: 16px;">
+                        <label for="settingsUiLang" data-i18n="ui_lang_desc">Меняет язык кнопок, меню и настроек сайта</label>
+                        <select id="settingsUiLang"></select>
+                    </div>
+
+                    <div class="set-subtitle">Тема</div>
                     <div class="look-themes" role="radiogroup" aria-label="Тема">
                         <button type="button" class="look-theme" role="radio" aria-checked="false" data-theme-choice="dark">
                             <span class="look-theme-prev look-prev-dark" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -655,17 +685,24 @@
                         <li>Вставьте ключ в поле ниже — он сохранится сам. Готово: выберите модель в списке.</li>
                     </ol>
 
-                    <div class="set-subtitle">Быстрые пресеты</div>
+                    <div class="set-subtitle">Провайдеры ИИ (быстрые пресеты)</div>
                     <div class="modal-presets">
-                        <button type="button" class="preset-btn" onclick="applyPreset('openrouter')">OpenRouter</button>
-                        <button type="button" class="preset-btn" onclick="applyPreset('ollama')">Local Ollama</button>
-                        <button type="button" class="preset-btn" onclick="applyPreset('groq')">Groq</button>
+                        <button type="button" class="preset-btn" data-preset="openrouter" onclick="applyPreset('openrouter')">OpenRouter</button>
+                        <button type="button" class="preset-btn" data-preset="gemini" onclick="applyPreset('gemini')">Google Gemini</button>
+                        <button type="button" class="preset-btn" data-preset="openai" onclick="applyPreset('openai')">OpenAI</button>
+                        <button type="button" class="preset-btn" data-preset="deepseek" onclick="applyPreset('deepseek')">DeepSeek</button>
+                        <button type="button" class="preset-btn" data-preset="groq" onclick="applyPreset('groq')">Groq</button>
+                        <button type="button" class="preset-btn" data-preset="mistral" onclick="applyPreset('mistral')">Mistral AI</button>
+                        <button type="button" class="preset-btn" data-preset="xai" onclick="applyPreset('xai')">xAI (Grok)</button>
+                        <button type="button" class="preset-btn" data-preset="together" onclick="applyPreset('together')">Together AI</button>
+                        <button type="button" class="preset-btn" data-preset="ollama" onclick="applyPreset('ollama')">Local Ollama</button>
                     </div>
+                    <div class="set-tip" id="apiProviderGuide" hidden></div>
 
                     <div class="set-field">
                         <label for="settingsApiKey">API-ключ</label>
                         <div class="set-input-wrap">
-                            <input type="password" id="settingsApiKey" placeholder="sk-or-v1-... или ваш ключ" autocomplete="off" spellcheck="false">
+                            <input type="password" id="settingsApiKey" placeholder="sk-or-..., AIza..., sk-..., gsk_... или ваш ключ" autocomplete="off" spellcheck="false">
                             <button type="button" class="set-eye-btn" id="toggleApiKeyVis" title="Показать ключ" aria-label="Показать ключ"></button>
                         </div>
                         <div class="set-warn" id="settingsApiKeyWarn" hidden></div>
@@ -680,8 +717,9 @@
 
                     <div class="set-field">
                         <label for="settingsModelName">Модель у своего провайдера</label>
-                        <input type="text" id="settingsModelName" placeholder="например: llama-3.3-70b-versatile" autocomplete="off" spellcheck="false">
-                        <div class="modal-hint">Нужна для Groq, Ollama и других провайдеров. Для OpenRouter модель выбирается в списке над полем ввода.</div>
+                        <input type="text" id="settingsModelName" placeholder="например: gemini-2.5-flash, gpt-4o-mini, deepseek-chat" autocomplete="off" spellcheck="false">
+                        <div class="api-model-chips" id="apiModelChips" hidden></div>
+                        <div class="modal-hint">Выберите популярную модель выше или введите любое название модели вашего провайдера. Для OpenRouter модель выбирается в списке над полем ввода.</div>
                     </div>
 
                     <div class="set-field">
@@ -718,8 +756,9 @@
                         <button type="button" class="set-btn set-btn-danger" id="clearChatsBtn" data-icon="trash">Удалить все чаты</button>
                         <button type="button" class="set-btn set-btn-danger" id="clearMemoryBtn2" data-icon="brain">Очистить память</button>
                         <button type="button" class="set-btn set-btn-danger" id="resetSettingsBtn" data-icon="refresh">Сбросить настройки</button>
+                        <button type="button" class="set-btn set-btn-danger" id="deleteAccountAllBtn" data-icon="trash" data-i18n="delete_account_btn">Удалить аккаунт и все данные навсегда</button>
                     </div>
-                    <div class="modal-hint">«Сбросить настройки» возвращает персонализацию и параметры чата к стандартным. Чаты, память и API-ключ остаются.</div>
+                    <div class="modal-hint" data-i18n="delete_account_hint">Полное удаление по GDPR / 152-ФЗ: стирает все локальные данные, чаты, память, кэш и (если вы вошли) облачные данные и аккаунт Firebase.</div>
                 </section>
 
                 <!-- Приложение -->
@@ -729,13 +768,13 @@
                             <img class="app-card-icon" src="assets/icon-192.png" width="52" height="52" alt="" loading="lazy" decoding="async">
                             <div class="app-card-title-wrap">
                                 <div class="app-card-title">Quanta AI для Android</div>
-                                <div class="set-desc" id="appAndroidMeta">Версия 1.0 · 0,4 МБ · Android 7.0 и новее</div>
+                                <div class="set-desc" id="appAndroidMeta">Версия 2.8 · 0,4 МБ · Android 7.0 и новее</div>
                             </div>
                         </div>
                         <ul class="app-card-points">
-                            <li>Значок на главном экране и полноэкранный режим</li>
-                            <li>Все возможности сайта: голосовой разговор, вход через Google, синхронизация чатов</li>
-                            <li>Обновляется само — вместе с сайтом</li>
+                            <li>Значок на главном экране, полноэкранный режим и ярлык «Приватный чат»</li>
+                            <li>Все новые возможности: Live-превью кода, формулы KaTeX, диаграммы Mermaid, 12 языков и 9 провайдеров (Gemini, OpenAI, DeepSeek и др.)</li>
+                            <li>Обновляется автоматически вместе с сайтом — переустановка не требуется</li>
                         </ul>
                         <div class="app-card-actions" id="appDownloadActions">
                             <a class="set-btn set-btn-primary app-download-btn" id="appDownloadBtn" href="downloads/quanta-ai.apk?v=1.0" download="Quanta-AI.apk">Скачать наше мобильное приложение</a>
@@ -773,11 +812,18 @@
 
                     <div class="set-subtitle">О Quanta AI</div>
                     <div class="app-about">
-                        <div class="app-about-line"><b>Quanta AI</b> · версия 2.4 · от <a href="https://github.com/blazepointt" target="_blank" rel="noopener">Blazepoint (@blazepointt)</a></div>
+                        <div class="app-about-line"><b>Quanta AI</b> · версия 2.5 · от <a href="https://github.com/blazepointt" target="_blank" rel="noopener noreferrer">Blazepoint (@blazepointt)</a></div>
                         <div class="app-about-links">
-                            <a href="privacy.html" target="_blank" rel="noopener">Конфиденциальность</a>
-                            <a href="https://github.com/blazepointt/quanta" target="_blank" rel="noopener">Исходный код</a>
-                            <a href="https://github.com/blazepointt/quanta/issues" target="_blank" rel="noopener">Сообщить о проблеме</a>
+                            <a href="privacy.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_privacy">Конфиденциальность</a>
+                            <a href="terms.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_terms">Оферта</a>
+                            <a href="cookies.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_cookies">Cookie</a>
+                            <a href="refund.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_refund">Возврат</a>
+                            <a href="licenses.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_licenses">Лицензии и SDK</a>
+                            <a href="https://github.com/blazepointt/quanta" target="_blank" rel="noopener noreferrer">Исходный код</a>
+                            <a href="https://github.com/blazepointt/quanta/issues" target="_blank" rel="noopener noreferrer">Сообщить о проблеме</a>
+                        </div>
+                        <div style="margin-top: 10px;">
+                            <button type="button" class="set-btn set-btn-sm" onclick="closeSettingsModal(); openCookiePreferences();" data-i18n="cookie_settings_btn">Настройки Cookie</button>
                         </div>
                     </div>
 
@@ -845,17 +891,125 @@
     <script defer src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-    <script defer src="app.js?v=2.4"></script>
+    <script defer src="i18n.js?v=2.9"></script>
+    <script defer src="app.js?v=2.9"></script>
+    <script defer src="compliance.js?v=2.9"></script>
+    <script defer src="features.js?v=2.9"></script>
+
+    <!-- Live Code Preview Modal (Artifacts Sandbox) -->
+    <div class="modal-overlay" id="codePreviewModal" role="dialog" aria-modal="true" aria-labelledby="codePreviewTitle">
+        <div class="modal-box code-preview-box">
+            <div class="code-preview-head">
+                <h2 id="codePreviewTitle" style="font-size:1rem;">Live-превью</h2>
+                <div class="code-preview-tools">
+                    <button type="button" class="set-btn set-btn-sm" id="codePreviewMobileBtn" title="Мобильный вид (390px)">Телефон</button>
+                    <button type="button" class="set-btn set-btn-sm" id="codePreviewReloadBtn" title="Перезапустить превью">Обновить</button>
+                    <button type="button" class="set-btn set-btn-sm" id="codePreviewOpenBtn" title="Открыть в новой вкладке">Новая вкладка</button>
+                    <button type="button" class="modal-close-btn" id="codePreviewCloseBtn" aria-label="Закрыть">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="code-preview-stage">
+                <iframe id="codePreviewFrame" class="code-preview-frame" sandbox="allow-scripts" referrerpolicy="no-referrer" title="Live-превью кода"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cookie / Storage Consent Banner (No Dark Patterns: equal-weight options) -->
+    <aside class="cookie-banner" id="cookieBanner" role="region" aria-label="Уведомление о Cookie" hidden>
+        <div>
+            <div class="cookie-banner-title" data-i18n="cookie_banner_title">Конфиденциальность и хранилище браузера</div>
+            <div class="cookie-banner-text">
+                <span data-i18n="cookie_banner_text">Мы не используем рекламные трекеры и счётчики. Локальное хранилище нужно для работы сайта, сохранения темы, языка и чатов на вашем устройстве.</span>
+                <a href="cookies.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_cookies">Cookie</a> ·
+                <a href="privacy.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_privacy">Конфиденциальность</a>
+            </div>
+        </div>
+        <div class="cookie-banner-actions">
+            <button type="button" class="cookie-btn" id="cookieEssentialBtn" data-i18n="cookie_essential">Только необходимые</button>
+            <button type="button" class="cookie-btn" id="cookieCustomizeBtn" data-i18n="cookie_customize">Настроить</button>
+            <button type="button" class="cookie-btn" id="cookieAcceptAllBtn" data-i18n="cookie_accept_all">Принять все</button>
+        </div>
+    </aside>
+
+    <!-- Cookie Preferences Modal -->
+    <div class="modal-overlay" id="cookieModal" role="dialog" aria-modal="true" aria-labelledby="cookieModalTitle">
+        <div class="modal-box" style="max-width: 500px;">
+            <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h2 id="cookieModalTitle" style="font-size:1.1rem;" data-i18n="cookie_modal_title">Настройки Cookie и хранилища</h2>
+                <button type="button" class="modal-close-btn" id="cookieModalCloseBtn" aria-label="Закрыть" data-i18n-aria="close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="cookie-cat-list">
+                <div class="cookie-cat-item">
+                    <div>
+                        <div class="cookie-cat-title" data-i18n="cookie_cat_necessary">Строго необходимые</div>
+                        <div class="cookie-cat-desc" data-i18n="cookie_cat_necessary_desc">Выбор согласий, язык интерфейса и работа офлайн-кэша. Всегда активны.</div>
+                    </div>
+                    <label class="set-switch"><input type="checkbox" checked disabled aria-label="Строго необходимые"><span class="set-slider"></span></label>
+                </div>
+                <div class="cookie-cat-item">
+                    <div>
+                        <div class="cookie-cat-title" data-i18n="cookie_cat_functional">Функциональные настройки</div>
+                        <div class="cookie-cat-desc" data-i18n="cookie_cat_functional_desc">Сохранение темы оформления, шрифта, выбранной модели и локальных чатов.</div>
+                    </div>
+                    <label class="set-switch"><input type="checkbox" id="cookieOptFunctional" aria-label="Функциональные настройки"><span class="set-slider"></span></label>
+                </div>
+                <div class="cookie-cat-item">
+                    <div>
+                        <div class="cookie-cat-title" data-i18n="cookie_cat_cloud">Облачная синхронизация (Google Firebase)</div>
+                        <div class="cookie-cat-desc" data-i18n="cookie_cat_cloud_desc">Хранение чатов и памяти в вашем аккаунте Google. Активируется только при входе.</div>
+                    </div>
+                    <label class="set-switch"><input type="checkbox" id="cookieOptCloud" aria-label="Облачная синхронизация"><span class="set-slider"></span></label>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="modal-btn modal-btn-primary" id="cookieSaveBtn" data-i18n="cookie_save">Сохранить выбор</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Google Sign-In Explicit Consent Modal (Terms + Privacy + Age 13+/16+) -->
+    <div class="modal-overlay" id="authConsentModal" role="dialog" aria-modal="true" aria-labelledby="authConsentTitle">
+        <div class="modal-box" style="max-width: 480px;">
+            <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h2 id="authConsentTitle" style="font-size:1.08rem;" data-i18n="auth_consent_title">Согласие перед входом через Google</h2>
+                <button type="button" class="modal-close-btn" id="authConsentCloseBtn" aria-label="Закрыть" data-i18n-aria="close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <p style="font-size:0.84rem; color:var(--text-secondary); line-height:1.5; margin-bottom:14px;" data-i18n="auth_consent_desc">При входе через Google ваши имя, e-mail, фото профиля, чаты и память будут синхронизироваться через Google Firebase. Вы можете удалить их в любой момент.</p>
+            <label class="consent-check">
+                <input type="checkbox" id="authConsentTerms">
+                <span>
+                    <span data-i18n="auth_consent_terms">Я принимаю Политику конфиденциальности и Пользовательское соглашение (оферту)</span>
+                    (<a href="privacy.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_privacy">Конфиденциальность</a>, <a href="terms.html" target="_blank" rel="noopener noreferrer" data-i18n="legal_terms">Оферта</a>)
+                </span>
+            </label>
+            <label class="consent-check">
+                <input type="checkbox" id="authConsentAge">
+                <span data-i18n="auth_consent_age">Мне исполнилось 13 лет (или 16 лет по законам моей страны), либо у меня есть согласие родителей / законных представителей</span>
+            </label>
+            <div class="consent-error" id="authConsentError" role="alert" hidden data-i18n="auth_consent_required">Отметьте оба пункта согласия, чтобы продолжить вход.</div>
+            <div class="modal-actions">
+                <button type="button" class="modal-btn modal-btn-secondary" id="authConsentCancelBtn" data-i18n="cancel">Отмена</button>
+                <button type="button" class="modal-btn modal-btn-primary" id="authConsentContinueBtn" data-i18n="auth_consent_continue">Продолжить вход</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Drag & Drop Overlay -->
     <div class="drag-drop-overlay" id="dragDropOverlay">
         <div class="drag-drop-box">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                 <polyline points="17 8 12 3 7 8"/>
                 <line x1="12" y1="3" x2="12" y2="15"/>
             </svg>
-            <div class="drag-drop-title">Перетащите файл сюда</div>
-            <div class="drag-drop-sub">PDF, DOCX, TXT, CSV, Excel, код, ZIP или фото</div>
+            <div class="drag-drop-title" data-i18n="drag_title">Перетащите файл сюда</div>
+            <div class="drag-drop-sub" data-i18n="drag_sub">PDF, DOCX, TXT, CSV, Excel, код, ZIP или фото</div>
         </div>
     </div>
 </body>

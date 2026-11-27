@@ -3,13 +3,16 @@
    Библиотеки и шрифты с CDN: из кэша (у них в адресе версия, они не меняются). В кэш попадают только
    проверенные успешные ответы — сбой CDN или страница входа в Wi‑Fi не «застрянут» в кэше навсегда.
    Запросы к ИИ, поиску, Firebase и картинкам не трогаем — они идут напрямую. */
-const VERSION = '2.4';
+const VERSION = '2.9';
 const SHELL_CACHE = 'quanta-shell-' + VERSION;
 const CDN_CACHE = 'quanta-cdn-v2';   // v1 мог хранить непроверенные ответы — удаляется при обновлении
 const SHELL = [
     './',
     'styles.css?v=' + VERSION,
+    'i18n.js?v=' + VERSION,
     'app.js?v=' + VERSION,
+    'compliance.js?v=' + VERSION,
+    'features.js?v=' + VERSION,
     'manifest.webmanifest',
     'assets/icon-192.png',
     'assets/icon-512.png',

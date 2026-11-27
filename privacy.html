@@ -3,8 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Конфиденциальность — Quanta AI</title>
-    <meta name="description" content="Какие данные использует Quanta AI, где они хранятся и как их удалить.">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Политика конфиденциальности — Quanta AI</title>
+    <meta name="description" content="Политика обработки и защиты персональных данных Quanta AI: какие данные используются, правовые основания, хранение, права пользователя, защита детей и удаление данных.">
     <link rel="canonical" href="https://blazepointt.github.io/quanta/privacy.html">
     <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
     <meta name="theme-color" content="#000000">
@@ -18,82 +20,166 @@
     })();
     </script>
     <style>
-        :root { --bg: #000; --fg: #e4e4e7; --head: #fff; --muted: #a1a1aa; --line: #27272a; --card: #0a0a0b; --link: #fff; }
-        [data-theme="light"] { --bg: #fff; --fg: #27272a; --head: #09090b; --muted: #52525b; --line: #e4e4e7; --card: #fafafa; --link: #09090b; }
+        :root { --bg: #000; --fg: #e4e4e7; --head: #fff; --muted: #a1a1aa; --line: #27272a; --card: #0a0a0b; --link: #fff; --accent-bg: #18181b; }
+        [data-theme="light"] { --bg: #fff; --fg: #27272a; --head: #09090b; --muted: #52525b; --line: #e4e4e7; --card: #fafafa; --link: #09090b; --accent-bg: #f4f4f5; }
         * { box-sizing: border-box; }
         html { -webkit-text-size-adjust: 100%; }
         body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 Inter, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif; }
-        .wrap { max-width: 720px; margin: 0 auto; padding: 28px 20px 64px; }
-        .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 36px; }
+        .skip-link { position: absolute; left: -9999px; top: 8px; background: var(--head); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-weight: 600; z-index: 100; text-decoration: none; }
+        .skip-link:focus { left: 12px; }
+        :focus-visible { outline: 2px solid var(--head); outline-offset: 2px; }
+        .wrap { max-width: 760px; margin: 0 auto; padding: 28px 20px 64px; }
+        .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
         .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--head); text-decoration: none; font-weight: 600; }
         .brand img { width: 28px; height: 28px; border-radius: 7px; }
         .back { color: var(--fg); text-decoration: none; font-size: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; }
         .back:hover { border-color: var(--muted); }
-        h1 { color: var(--head); font-size: clamp(25px, 7.4vw, 32px); line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.4px; }
-        h1, h2, p, li { overflow-wrap: break-word; hyphens: auto; }
-        .updated { color: var(--muted); font-size: 14px; margin: 0 0 28px; }
-        h2 { color: var(--head); font-size: 19px; margin: 34px 0 8px; }
+        .legal-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+        .legal-nav a { font-size: 13.5px; text-decoration: none; color: var(--muted); padding: 5px 11px; border-radius: 8px; border: 1px solid transparent; }
+        .legal-nav a:hover { color: var(--head); border-color: var(--line); }
+        .legal-nav a[aria-current="page"] { color: var(--head); background: var(--accent-bg); border-color: var(--line); font-weight: 500; }
+        h1 { color: var(--head); font-size: clamp(25px, 7vw, 32px); line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.4px; }
+        h1, h2, p, li { overflow-wrap: break-word; }
+        .updated { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+        h2 { color: var(--head); font-size: 19px; margin: 32px 0 10px; }
         p, li { margin: 0 0 10px; }
-        ul { padding-left: 22px; margin: 0 0 10px; }
+        ul, ol { padding-left: 22px; margin: 0 0 12px; }
         a { color: var(--link); }
-        .summary { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+        .summary, .notice-box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin: 16px 0; }
         .summary ul { margin: 0; }
         .summary li:last-child { margin-bottom: 0; }
-        footer { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 14px; }
+        th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--line); vertical-align: top; }
+        th { color: var(--head); background: var(--card); }
+        .table-wrap { overflow-x: auto; }
+        footer { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
     </style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Перейти к содержанию</a>
 <div class="wrap">
-    <div class="top">
-        <a class="brand" href="./"><img src="assets/icon-192.png" alt="" width="28" height="28">Quanta AI</a>
-        <a class="back" href="./">Открыть чат</a>
-    </div>
+    <header class="top">
+        <a class="brand" href="./"><img src="assets/icon-192.png" alt="Логотип Quanta AI" width="28" height="28">Quanta AI</a>
+        <a class="back" href="./">Вернуться в чат</a>
+    </header>
 
-    <h1>Конфиденциальность</h1>
-    <p class="updated">Обновлено 3 ноября 2026 г.</p>
+    <nav class="legal-nav" aria-label="Правовые документы">
+        <a href="privacy.html" aria-current="page">Конфиденциальность</a>
+        <a href="terms.html">Оферта и условия</a>
+        <a href="cookies.html">Политика Cookie</a>
+        <a href="refund.html">Условия возврата</a>
+        <a href="licenses.html">Лицензии и SDK</a>
+    </nav>
 
-    <div class="summary">
+    <main id="main-content">
+        <h1>Политика конфиденциальности и защиты данных</h1>
+        <p class="updated">Последнее обновление: 27 ноября 2026 г. · Соответствует принципам GDPR, 152-ФЗ и CCPA</p>
+
+        <div class="summary">
+            <ul>
+                <li><strong>Минимизация данных:</strong> Quanta AI работает прямо в вашем браузере. Мы не показываем рекламу, не продаём персональные данные и не используем сторонние счётчики аналитики или трекеры.</li>
+                <li><strong>Гостевой режим:</strong> без входа через Google все чаты, память, настройки и API-ключи хранятся исключительно локально на вашем устройстве.</li>
+                <li><strong>Облачная синхронизация (по вашему согласию):</strong> при входе через Google чаты, память и персонализация синхронизируются через Google Firebase и доступны только вашему аккаунту.</li>
+                <li><strong>Полный контроль:</strong> вы можете в любой момент экспортировать, очистить или полностью удалить все данные и аккаунт в разделе «Настройки → Данные».</li>
+            </ul>
+        </div>
+
+        <h2>1. Оператор данных и реквизиты</h2>
+        <p>Оператором сервиса Quanta AI является проект <strong>Blazepoint</strong> (некоммерческий открытый веб-проект с открытым исходным кодом под лицензией MIT).</p>
+        <div class="notice-box">
+            <p style="margin:0;">
+                <strong>Наименование:</strong> Blazepoint / Quanta AI<br>
+                <strong>Ответственное лицо / разработчик:</strong> @blazepointt (<a href="https://github.com/blazepointt" target="_blank" rel="noopener noreferrer">github.com/blazepointt</a>)<br>
+                <strong>Контакт для запросов по персональным данным и удалению:</strong> <a href="https://github.com/blazepointt/quanta/issues" target="_blank" rel="noopener noreferrer">github.com/blazepointt/quanta/issues</a><br>
+                <strong>Юридические реквизиты (при коммерческом использовании):</strong> <em>Если владелец подключит платные услуги, здесь указываются полное наименование ИП/ООО, ИНН, ОГРН/ОГРНИП, юридический адрес и контактный e-mail.</em>
+            </p>
+        </div>
+
+        <h2>2. Какие данные мы обрабатываем и зачем</h2>
+        <p>Мы придерживаемся принципа минимизации данных — запрашиваем только то, что технически необходимо для выбранных вами функций:</p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Категория данных</th>
+                        <th>Где хранится</th>
+                        <th>Цель и правовое основание</th>
+                        <th>Срок хранения</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Настройки интерфейса (тема, язык, шрифт, выбор согласий Cookie)</td>
+                        <td>Локально в браузере (<code>localStorage</code>)</td>
+                        <td>Работа сайта и сохранение ваших предпочтений (исполнение соглашения / законный интерес)</td>
+                        <td>До очистки данных браузера или сброса настроек</td>
+                    </tr>
+                    <tr>
+                        <td>Чаты, заметки памяти, персонализация (необязательные поля)</td>
+                        <td>Локально; при входе — в Google Firebase Firestore</td>
+                        <td>Ведение диалогов и синхронизация между устройствами (ваше явное согласие при входе)</td>
+                        <td>До удаления вами вручную или удаления аккаунта</td>
+                    </tr>
+                    <tr>
+                        <td>Профиль Google (имя, e-mail, фото, UID)</td>
+                        <td>Google Firebase Authentication</td>
+                        <td>Аутентификация и разграничение доступа к вашим чатам (согласие)</td>
+                        <td>До удаления аккаунта</td>
+                    </tr>
+                    <tr>
+                        <td>Пользовательские API-ключи (OpenRouter, Groq, Ollama)</td>
+                        <td>Только локально в браузере</td>
+                        <td>Прямые запросы от вашего браузера к выбранному провайдеру ИИ. <strong>Никогда не передаются в облако Quanta и не попадают в резервные копии.</strong></td>
+                        <td>До удаления вами в Настройках → API</td>
+                    </tr>
+                    <tr>
+                        <td>Общие ссылки на чаты</td>
+                        <td>В URL (для гостей) или в Firestore (<code>shares/{id}</code> для авторизованных)</td>
+                        <td>Передача копии выбранного чата по вашей инициативе</td>
+                        <td>До нажатия кнопки «Удалить ссылку»</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <p>Пожалуйста, <strong>не вводите</strong> в поля персонализации и в сообщения ИИ конфиденциальные данные: пароли, реквизиты банковских карт, паспортные данные или медицинские тайны.</p>
+
+        <h2>3. Передача данных третьим лицам и сторонние сервисы</h2>
+        <p>Для работы отдельных функций браузер обращается к внешним сервисам (подробный аудит всех SDK и лицензий доступен на странице <a href="licenses.html">Лицензии и SDK</a>):</p>
         <ul>
-            <li>Quanta AI работает в вашем браузере. Мы не показываем рекламу, не продаём данные и не ставим счётчики посещений.</li>
-            <li>Без входа чаты и настройки хранятся только на вашем устройстве.</li>
-            <li>С входом через Google чаты, память и персонализация синхронизируются через ваш аккаунт. Их видите только вы.</li>
+            <li><strong>Провайдеры ИИ (Pollinations, OpenRouter, Groq или ваш эндпоинт):</strong> получают текст вашего сообщения, прикреплённые файлы и контекст диалога для генерации ответа или изображения. Действуют политики конфиденциальности соответствующего провайдера.</li>
+            <li><strong>Google Firebase (Auth и Firestore):</strong> используется только при добровольном входе через Google для авторизации и синхронизации чатов.</li>
+            <li><strong>Веб-поиск и анализ ссылок:</strong> при включении веб-поиска запросы уходят в DuckDuckGo; для загрузки содержимого указанных вами веб-страниц используется прокси <code>allorigins.win</code>.</li>
+            <li><strong>Голосовой ввод и озвучка:</strong> выполняются встроенными API вашего браузера (Web Speech API). Quanta AI не записывает и не хранит аудиофайлы.</li>
+            <li><strong>CDN и шрифты (Google Fonts, jsDelivr, cdnjs):</strong> доставляют библиотеки и шрифты; как любые веб-серверы, они технически получают ваш IP-адрес и User-Agent.</li>
         </ul>
-    </div>
 
-    <h2>Что хранится на устройстве</h2>
-    <p>Чаты, настройки, память (сведения о вас, которые вы разрешили запоминать) и ключи API сохраняются в хранилище браузера для этого сайта. Ключ API отправляется только тому провайдеру ИИ, который вы выбрали, и не попадает в облако.</p>
+        <h2>4. Защита данных детей (COPPA / GDPR ст. 8)</h2>
+        <p>Сервис Quanta AI не предназначен для детей младше <strong>13 лет</strong> (или младше <strong>16 лет</strong> в юрисдикциях ЕЭЗ, где требуется более высокий возраст цифрового согласия) без проверяемого согласия родителей или законных представителей.</p>
+        <p>Мы не собираем намеренно персональные данные детей. Если вы являетесь родителем или опекуном и узнали, что ваш ребёнок предоставил нам персональные данные без вашего согласия, свяжитесь с нами через <a href="https://github.com/blazepointt/quanta/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> — мы незамедлительно удалим такие данные.</p>
 
-    <h2>Вход через Google</h2>
-    <p>Вход и синхронизация работают на сервисах Google Firebase. Сохраняются ваши имя, почта и фото профиля из аккаунта Google, а также чаты, память и персонализация. Правила базы данных разрешают доступ к ним только вашему аккаунту. Выйти можно в любой момент в меню профиля.</p>
+        <h2>5. Рассылки и отписка</h2>
+        <p><strong>Quanta AI не ведёт маркетинговых или рекламных e-mail рассылок</strong> и не передаёт ваш адрес электронной почты рекламным сетям. Если в будущем появятся информационные уведомления по электронной почте, они будут подключаться исключительно по отдельному добровольному согласию (opt-in) с возможностью мгновенной отписки в один клик в каждом письме и в настройках профиля.</p>
 
-    <h2>Ссылки на чаты</h2>
-    <p>Если вы делитесь чатом, его копия сохраняется в облаке (или прямо внутри ссылки, если вы не вошли). Прочитать её может любой, у кого есть ссылка. Удалить ссылку можно в окне «Поделиться».</p>
+        <h2>6. Права пользователя и удаление данных</h2>
+        <p>В соответствии с GDPR, 152-ФЗ и применимыми законами о защите данных вы имеете право:</p>
+        <ul>
+            <li><strong>Доступ и переносимость данных:</strong> скачать все свои чаты, память и настройки в формате JSON или Markdown в разделе <em>Настройки → Данные</em>.</li>
+            <li><strong>Исправление:</strong> редактировать поля персонализации и факты памяти в любой момент.</li>
+            <li><strong>Удаление («право на забвение»):</strong> удалить отдельные чаты, очистить память или воспользоваться кнопкой <strong>«Удалить аккаунт и все данные навсегда»</strong> в разделе <em>Настройки → Данные</em> — это удалит локальное хранилище, кэш, документы в Firebase Firestore и учётную запись Firebase Auth.</li>
+            <li><strong>Отзыв согласия:</strong> изменить настройки cookie/хранилища в любой момент через ссылку «Настройки Cookie» или выйти из аккаунта Google.</li>
+        </ul>
 
-    <h2>Запросы к ИИ</h2>
-    <p>Чтобы получить ответ, текст сообщения, вложения и нужная часть переписки отправляются провайдеру модели: Pollinations (без ключа), OpenRouter (с вашим ключом — он передаёт запрос выбранной модели) или другому сервису, который вы указали в настройках. Для этих данных действуют правила конфиденциальности провайдера. Не отправляйте ИИ пароли, данные карт и другие секреты.</p>
+        <h2>7. Приложение для Android (TWA / PWA)</h2>
+        <p>Мобильное приложение открывает этот же веб-сайт через Chrome и не собирает дополнительных данных или телеметрии. Требуется только доступ к интернету; разрешение на микрофон запрашивается браузером только при включении голосового ввода.</p>
 
-    <h2>Поиск, сайты и картинки</h2>
-    <p>Поисковые запросы уходят в DuckDuckGo, а страницы сайтов для анализа загружаются через сервис allorigins.win. Картинки рисует Pollinations по вашему описанию.</p>
+        <h2>8. Безопасность данных</h2>
+        <p>Мы применяем политику безопасности контента (CSP), санитизацию HTML/Markdown-вывода для защиты от XSS-атак, передачу данных по HTTPS, изоляцию пользовательских данных правилами безопасности Firestore (доступ только по совпадению <code>request.auth.uid</code>) и локальное хранение API-ключей.</p>
+    </main>
 
-    <h2>Голос</h2>
-    <p>Распознавание и озвучивание речи выполняет ваш браузер (в Chrome — с помощью сервисов Google). Quanta AI не записывает и не хранит звук.</p>
-
-    <h2>Приложение для Android</h2>
-    <p>Приложение открывает этот же сайт через Chrome и не собирает дополнительных данных. Из разрешений ему нужен только интернет; доступ к микрофону браузер спросит, когда вы включите голосовой разговор.</p>
-
-    <h2>Сторонние ресурсы</h2>
-    <p>Шрифты (Google Fonts) и библиотеки (jsDelivr) загружаются с общедоступных серверов. Как и любой сайт, они видят ваш IP-адрес.</p>
-
-    <h2>Как удалить данные</h2>
-    <p>В разделе <b>Настройки → Данные</b> можно скачать резервную копию, удалить все чаты, очистить память и сбросить настройки. Если вы вошли, удаление действует и в облаке. Чтобы стереть всё с устройства, очистите данные сайта в настройках браузера.</p>
-
-    <h2>Ответы ИИ</h2>
-    <p>ИИ может ошибаться. Проверяйте важную информацию, особенно медицинскую, юридическую и финансовую.</p>
-
-    <h2>Связь</h2>
-    <p>Вопросы и сообщения о проблемах: <a href="https://github.com/blazepointt/quanta/issues" target="_blank" rel="noopener">github.com/blazepointt/quanta/issues</a>.</p>
-
-    <footer>© 2026 Quanta AI · Blazepoint (<a href="https://github.com/blazepointt" target="_blank" rel="noopener">@blazepointt</a>)</footer>
+    <footer>
+        <span>© 2026 Quanta AI · Blazepoint (<a href="https://github.com/blazepointt" target="_blank" rel="noopener noreferrer">@blazepointt</a>)</span>
+        <span><a href="terms.html">Оферта</a> · <a href="cookies.html">Cookie</a> · <a href="refund.html">Возврат</a> · <a href="licenses.html">Лицензии</a></span>
+    </footer>
 </div>
 </body>
 </html>

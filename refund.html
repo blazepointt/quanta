@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Условия возврата и прозрачность платежей — Quanta AI</title>
+    <meta name="description" content="Прозрачная политика платежей и условия возврата Quanta AI: отсутствие скрытых подписок и правила возврата при подключении платных услуг.">
+    <link rel="canonical" href="https://blazepointt.github.io/quanta/refund.html">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+    <meta name="theme-color" content="#000000">
+    <script>
+    (function () {
+        try {
+            var p = JSON.parse(localStorage.getItem('quanta_prefs') || 'null') || {};
+            var light = p.theme === 'light' || (p.theme === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+            if (light) document.documentElement.setAttribute('data-theme', 'light');
+        } catch (e) {}
+    })();
+    </script>
+    <style>
+        :root { --bg: #000; --fg: #e4e4e7; --head: #fff; --muted: #a1a1aa; --line: #27272a; --card: #0a0a0b; --link: #fff; --accent-bg: #18181b; }
+        [data-theme="light"] { --bg: #fff; --fg: #27272a; --head: #09090b; --muted: #52525b; --line: #e4e4e7; --card: #fafafa; --link: #09090b; --accent-bg: #f4f4f5; }
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 Inter, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif; }
+        .skip-link { position: absolute; left: -9999px; top: 8px; background: var(--head); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-weight: 600; z-index: 100; text-decoration: none; }
+        .skip-link:focus { left: 12px; }
+        :focus-visible { outline: 2px solid var(--head); outline-offset: 2px; }
+        .wrap { max-width: 760px; margin: 0 auto; padding: 28px 20px 64px; }
+        .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+        .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--head); text-decoration: none; font-weight: 600; }
+        .brand img { width: 28px; height: 28px; border-radius: 7px; }
+        .back { color: var(--fg); text-decoration: none; font-size: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; }
+        .back:hover { border-color: var(--muted); }
+        .legal-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+        .legal-nav a { font-size: 13.5px; text-decoration: none; color: var(--muted); padding: 5px 11px; border-radius: 8px; border: 1px solid transparent; }
+        .legal-nav a:hover { color: var(--head); border-color: var(--line); }
+        .legal-nav a[aria-current="page"] { color: var(--head); background: var(--accent-bg); border-color: var(--line); font-weight: 500; }
+        h1 { color: var(--head); font-size: clamp(25px, 7vw, 32px); line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.4px; }
+        .updated { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+        h2 { color: var(--head); font-size: 19px; margin: 32px 0 10px; }
+        p, li { margin: 0 0 10px; overflow-wrap: break-word; }
+        ul { padding-left: 22px; margin: 0 0 12px; }
+        a { color: var(--link); }
+        .summary { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin: 16px 0; }
+        footer { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+    </style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Перейти к содержанию</a>
+<div class="wrap">
+    <header class="top">
+        <a class="brand" href="./"><img src="assets/icon-192.png" alt="Логотип Quanta AI" width="28" height="28">Quanta AI</a>
+        <a class="back" href="./">Вернуться в чат</a>
+    </header>
+
+    <nav class="legal-nav" aria-label="Правовые документы">
+        <a href="privacy.html">Конфиденциальность</a>
+        <a href="terms.html">Оферта и условия</a>
+        <a href="cookies.html">Политика Cookie</a>
+        <a href="refund.html" aria-current="page">Условия возврата</a>
+        <a href="licenses.html">Лицензии и SDK</a>
+    </nav>
+
+    <main id="main-content">
+        <h1>Условия возврата и отсутствие скрытых платежей</h1>
+        <p class="updated">Последнее обновление: 27 ноября 2026 г.</p>
+
+        <div class="summary">
+            <strong>Текущий статус:</strong> Quanta AI полностью бесплатен. Мы не запрашиваем банковские карты, не оформляем скрытых подписок и не списываем деньги.
+        </div>
+
+        <h2>1. Сторонние API-провайдеры (OpenRouter и др.)</h2>
+        <p>Если вы самостоятельно пополняете баланс у стороннего провайдера (например, OpenRouter) и подключаете свой API-ключ в разделе <em>Настройки → API</em>, все финансовые расчёты происходят напрямую между вами и этим провайдером. Quanta AI не получает комиссию и не имеет доступа к вашим платежам. По вопросам возврата средств за баланс стороннего API обращайтесь в поддержку соответствующего провайдера.</p>
+
+        <h2>2. Условия возврата при появлении платных функций</h2>
+        <p>Если в будущем в Quanta AI появятся платные подписки, тарифы или цифровые услуги, будут действовать следующие прозрачные правила:</p>
+        <ul>
+            <li><strong>Полная прозрачность цены:</strong> итоговая стоимость, периодичность списаний и условия продления будут явно указаны до оплаты, без предустановленных галочек и скрытых доплат.</li>
+            <li><strong>Право на возврат в течение 14 дней:</strong> вы сможете запросить полный возврат в течение 14 календарных дней с момента оплаты, если услуга не была использована или работала с существенными техническими сбоями.</li>
+            <li><strong>Отмена подписки в один клик:</strong> отмена автопродления будет доступна в настройках аккаунта так же просто, как и подключение, без необходимости звонить или писать в поддержку.</li>
+            <li><strong>Срок возврата:</strong> одобренный возврат перечисляется тем же способом оплаты в течение 5–10 рабочих дней (в зависимости от банка).</li>
+        </ul>
+
+        <h2>3. Как подать обращение</h2>
+        <p>По любым вопросам, связанным с оплатой или возвратами, обращайтесь через <a href="https://github.com/blazepointt/quanta/issues" target="_blank" rel="noopener noreferrer">github.com/blazepointt/quanta/issues</a>.</p>
+    </main>
+
+    <footer>
+        <span>© 2026 Quanta AI · Blazepoint (<a href="https://github.com/blazepointt" target="_blank" rel="noopener noreferrer">@blazepointt</a>)</span>
+        <span><a href="privacy.html">Конфиденциальность</a> · <a href="terms.html">Оферта</a> · <a href="cookies.html">Cookie</a> · <a href="licenses.html">Лицензии</a></span>
+    </footer>
+</div>
+</body>
+</html>
