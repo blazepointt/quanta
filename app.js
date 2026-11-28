@@ -596,7 +596,7 @@ const DEFAULT_PREFS = Object.freeze({
     contextDepth: 20,
     contextDigest: true,
     temperature: 'auto',
-    imgEngine: 'auto',
+    imgEngine: 'puter-nano-banana-2',
     imgAspect: 'auto',
     imgStyle: 'auto',
     imgEnhance: true,
@@ -616,7 +616,7 @@ const PREF_ENUMS = {
     voiceLang: ['ru-RU', 'be-BY', 'uk-UA', 'en-US', 'de-DE', 'pl-PL', 'kk-KZ'],
     contextDepth: [6, 10, 20, 40, 80],
     temperature: ['auto', '0.2', '0.5', '0.7', '1.0'],
-    imgEngine: ['auto', 'nano-banana-2', 'puter-nano-banana', 'puter-flux2', 'puter-gpt-image', 'pollinations'],
+    imgEngine: ['puter-nano-banana-2', 'puter-gpt-image', 'puter-flux2', 'puter-seedream', 'puter-grok', 'puter-ideogram', 'nano-banana-2', 'pollinations', 'auto'],
     imgAspect: ['auto', '1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'],
     imgStyle: ['auto', 'photo', 'portrait', 'product', 'architecture', 'cinematic', 'anime', 'art', '3d', 'isometric', 'oil', 'watercolor', 'pixel', 'sketch', 'comic', 'fantasy', 'cyberpunk', 'minimal', 'logo']
 };
@@ -3282,11 +3282,11 @@ const FREE_MODELS_CATALOG = {
     // Без ключа
     'pollinations/gpt-oss': { name: 'GPT-OSS 20B', brand: 'OpenAI · Pollinations', group: 'keyless', tag: 'Без ключа', isFree: true, keyless: true, keylessKind: 'pollinations', keylessModel: 'openai-fast' },
     'apisfreellm/free-ai': { name: 'Free-AI', brand: 'APIsFreeLLM', group: 'keyless', tag: 'Без ключа · без регистрации', isFree: true, keyless: true, keylessKind: 'apisfreellm', keylessModel: 'free-ai' },
-    'puter/gpt-5-nano': { name: 'GPT-5 Nano', brand: 'OpenAI · Puter', group: 'keyless', tag: 'Без ключа', isFree: true, keyless: true, keylessKind: 'puter', keylessModel: 'gpt-5-nano' },
-    'puter/gemini-2.5-flash': { name: 'Gemini 2.5 Flash', brand: 'Google · Puter', group: 'keyless', tag: 'Без ключа', isFree: true, keyless: true, keylessKind: 'puter', keylessModel: 'gemini-2.5-flash' },
-    'puter/claude-sonnet-4': { name: 'Claude Sonnet 4', brand: 'Anthropic · Puter', group: 'keyless', tag: 'Без ключа', isFree: true, keyless: true, keylessKind: 'puter', keylessModel: 'claude-sonnet-4' },
-    'puter/deepseek-chat': { name: 'DeepSeek Chat', brand: 'DeepSeek · Puter', group: 'keyless', tag: 'Без ключа', isFree: true, keyless: true, keylessKind: 'puter', keylessModel: 'deepseek-chat' },
-    'puter/deepseek-reasoner': { name: 'DeepSeek Reasoner', brand: 'DeepSeek · Puter', group: 'keyless', tag: 'Без ключа · рассуждения', isFree: true, keyless: true, keylessKind: 'puter', keylessModel: 'deepseek-reasoner' },
+    'puter/gpt-5-nano': { name: 'GPT-5 Nano', brand: 'OpenAI · Puter', group: 'keyless', tag: 'Без ключа', isFree: true, keyless: true, keylessKind: 'puter', keylessModel: 'azure:openai/gpt-5-nano' },
+    'puter/gemini-2.5-flash': { name: 'Gemini 2.5 Flash', brand: 'Google · Puter', group: 'keyless', tag: 'Без ключа', isFree: true, keyless: true, keylessKind: 'puter', keylessModel: 'google:google/gemini-2.5-flash' },
+    'puter/claude-sonnet-4': { name: 'Claude Sonnet 4.6', brand: 'Anthropic · Puter', group: 'keyless', tag: 'Без ключа', isFree: true, keyless: true, keylessKind: 'puter', keylessModel: 'anthropic:anthropic/claude-sonnet-4-6' },
+    'puter/deepseek-chat': { name: 'DeepSeek Chat', brand: 'DeepSeek · Puter', group: 'keyless', tag: 'Без ключа', isFree: true, keyless: true, keylessKind: 'puter', keylessModel: 'infron:deepseek/deepseek-chat' },
+    'puter/deepseek-reasoner': { name: 'DeepSeek V4 Flash', brand: 'DeepSeek · Puter', group: 'keyless', tag: 'Без ключа · быстрая', isFree: true, keyless: true, keylessKind: 'puter', keylessModel: 'alibaba:deepseek/deepseek-v4-flash-0731' },
     'flux/image-gen': { name: 'Картинки', brand: 'Pollinations', group: 'keyless', tag: 'Генерация изображений', isFree: true, image: true },
 
     // Все актуальные бесплатные (:free) чат-модели OpenRouter
@@ -5494,12 +5494,14 @@ const IMAGE_ASPECT_CHOICES = [
 let _imageSeedOverride = '';
 
 const IMAGE_ENGINES = [
-    ['auto', 'Авто (Nano Banana 2 / Pollinations)'],
-    ['nano-banana-2', 'Nano Banana 2 (Gemini API)'],
-    ['puter-nano-banana', 'Nano Banana (Puter · без ключа)'],
+    ['puter-nano-banana-2', 'Nano Banana 2.1 (Puter · без ключа)'],
+    ['puter-gpt-image', 'GPT Image 2.6 Flare (Puter · без ключа)'],
     ['puter-flux2', 'FLUX.2 Pro (Puter · без ключа)'],
-    ['puter-gpt-image', 'GPT Image (Puter · без ключа)'],
-    ['pollinations', 'Pollinations (без ключа и входа)']
+    ['puter-seedream', 'Seedream 5 Pro (Puter · аниме/фото)'],
+    ['puter-grok', 'Grok Imagine 2.0 (Puter · без ключа)'],
+    ['puter-ideogram', 'Ideogram 4.5 (Puter · текст/постеры)'],
+    ['nano-banana-2', 'Nano Banana 2 (свой ключ Gemini API)'],
+    ['pollinations', 'Pollinations Sana (без входа)']
 ];
 
 function ensureImageOptionsBar() {
@@ -5542,7 +5544,7 @@ function ensureImageOptionsBar() {
     const moreBtn = bar.querySelector('#imgOptMoreBtn');
     const adv = bar.querySelector('#imgOptAdvanced');
     if (engineEl) {
-        engineEl.value = p.imgEngine || 'auto';
+        engineEl.value = (p.imgEngine && p.imgEngine !== 'auto') ? p.imgEngine : 'puter-nano-banana-2';
         engineEl.addEventListener('change', () => Prefs.set({ imgEngine: engineEl.value }));
     }
     aspectEl.value = p.imgAspect;
@@ -5586,7 +5588,7 @@ function updateImageOptionsBar() {
         const st = bar.querySelector('#imgOptStyle');
         const en = bar.querySelector('#imgOptEnhance');
         const ng = bar.querySelector('#imgOptNegative');
-        if (eng) eng.value = p.imgEngine || 'auto';
+        if (eng) eng.value = (p.imgEngine && p.imgEngine !== 'auto') ? p.imgEngine : 'puter-nano-banana-2';
         if (a) a.value = p.imgAspect;
         if (st) st.value = p.imgStyle;
         if (en) en.checked = !!p.imgEnhance;
@@ -5616,7 +5618,7 @@ function currentImageOptions() {
     const p = Prefs.get();
     const seed = /^\d{1,10}$/.test(_imageSeedOverride) ? Math.min(Number(_imageSeedOverride), 2147483647) : null;
     return {
-        engine: p.imgEngine || 'auto',
+        engine: (p.imgEngine && p.imgEngine !== 'auto') ? p.imgEngine : 'puter-nano-banana-2',
         aspect: p.imgAspect || 'auto',
         style: IMAGE_STYLES[p.imgStyle] ? p.imgStyle : 'auto',
         enhance: p.imgEnhance !== false,
@@ -7614,28 +7616,69 @@ window.startImageGeneration = async function(promptText, override = null) {
     async function generateWithPuterEngine(engineId, promptStr, signal) {
         await ensurePuterSdk();
         if (signal && signal.aborted) throw userAbortError();
-        const map = {
-            'puter-nano-banana': { model: 'gemini-2.5-flash-image-preview', name: 'Nano Banana · Puter' },
-            'puter-flux2': { model: 'black-forest-labs/FLUX.2-pro', name: 'FLUX.2 Pro · Puter' },
-            'puter-gpt-image': { model: 'gpt-image-1-mini', name: 'GPT Image · Puter' }
+        const chains = {
+            'puter-nano-banana-2': {
+                name: 'Nano Banana 2.1 · Puter',
+                models: ['google:google/gemini-nano-banana-2.1', 'google:google/gemini-3.1-flash-image', 'replicate:google/nano-banana-2', 'google:google/gemini-3-pro-image']
+            },
+            'puter-gpt-image': {
+                name: 'GPT Image 2.6 Flare · Puter',
+                models: ['openai:openai/gpt-image-2.6-flare', 'openai:openai/gpt-image-2.5-flare', 'openai:openai/gpt-image-2']
+            },
+            'puter-flux2': {
+                name: 'FLUX.2 Pro · Puter',
+                models: ['replicate:black-forest-labs/flux-2-pro', 'replicate:black-forest-labs/flux-2-dev', 'workers-ai:black-forest-labs/flux.2-dev']
+            },
+            'puter-seedream': {
+                name: 'Seedream 5 Pro · Puter',
+                models: ['byteplus:byteplus/dola-seedream-5-0-pro-260628', 'replicate:bytedance/seedream-5-pro', 'byteplus:byteplus/dola-seedream-5-0-flash-260915']
+            },
+            'puter-grok': {
+                name: 'Grok Imagine 2.0 · Puter',
+                models: ['x-ai:x-ai/grok-imagine-image-2.0', 'replicate:xai/grok-imagine-image-2']
+            },
+            'puter-ideogram': {
+                name: 'Ideogram 4.5 · Puter',
+                models: ['replicate:ideogram-ai/ideogram-4-5', 'replicate:ideogram-ai/ideogram-v3-quality']
+            }
         };
-        const cfg = map[engineId] || map['puter-nano-banana'];
-        const imgObj = await window.puter.ai.txt2img(promptStr, { model: cfg.model });
-        if (signal && signal.aborted) throw userAbortError();
-        const src = (imgObj && imgObj.src) ? imgObj.src : (typeof imgObj === 'string' ? imgObj : '');
-        if (!src) throw new Error('Puter не вернул изображение');
-        return { dataUrl: src, modelName: cfg.name };
+        const cfg = chains[engineId] || chains['puter-nano-banana-2'];
+        let lastErr = '';
+        for (const modelId of cfg.models) {
+            if (signal && signal.aborted) throw userAbortError();
+            try {
+                const imgObj = await window.puter.ai.txt2img(promptStr, { model: modelId });
+                if (signal && signal.aborted) throw userAbortError();
+                const src = (imgObj && imgObj.src) ? imgObj.src : (typeof imgObj === 'string' ? imgObj : '');
+                if (src) return { dataUrl: src, modelName: cfg.name };
+            } catch (err) {
+                if (err && err.isUserAbort) throw err;
+                lastErr = (err && (err.message || err.error && err.error.message)) || String(err || '');
+                // Если пользователь закрыл окно входа Puter — сразу прекращаем, не спамим окнами
+                if (/cancel|abort|closed|auth|login|sign.?in/i.test(lastErr)) break;
+            }
+        }
+        // Последняя попытка — модель Puter по умолчанию (без явного ID, всегда актуальна у Puter)
+        if (!/cancel|abort|closed|auth|login|sign.?in/i.test(lastErr)) {
+            const fallbackImg = await window.puter.ai.txt2img(promptStr);
+            const src = (fallbackImg && fallbackImg.src) ? fallbackImg.src : (typeof fallbackImg === 'string' ? fallbackImg : '');
+            if (src) return { dataUrl: src, modelName: 'GPT Image (Puter)' };
+        }
+        throw new Error(lastErr || 'Puter не вернул изображение');
     }
 
     const loadPrimary = async (tries) => {
         if (gen.signal.aborted) return;
 
-        const chosenEngine = opt.engine || 'auto';
-        const hasGeminiKey = !!(typeof ApiVault !== 'undefined' && ApiVault.get('gemini') && ApiVault.get('gemini').apiKey);
+        let chosenEngine = opt.engine || 'puter-nano-banana-2';
+        if (chosenEngine === 'auto' || chosenEngine === 'puter-nano-banana') {
+            const hasGem = !!(typeof ApiVault !== 'undefined' && ApiVault.get('gemini') && ApiVault.get('gemini').apiKey);
+            chosenEngine = hasGem ? 'nano-banana-2' : 'puter-nano-banana-2';
+        }
         const promptForTopGen = negative ? `${finalPrompt}. Avoid: ${negative}` : finalPrompt;
 
         // 1) Nano Banana 2 через бесплатный ключ Google Gemini
-        if (chosenEngine === 'nano-banana-2' || (chosenEngine === 'auto' && hasGeminiKey)) {
+        if (chosenEngine === 'nano-banana-2') {
             try {
                 const out = await generateWithGeminiNanoBanana(promptForTopGen, aspectKey, gen.signal);
                 if (gen.signal.aborted) return;
@@ -7645,21 +7688,18 @@ window.startImageGeneration = async function(promptText, override = null) {
                 return;
             } catch (e) {
                 if (e && e.isUserAbort) return;
-                if (chosenEngine === 'nano-banana-2') {
-                    finishImageGen();
-                    if (skelEl) {
-                        const needKey = e && e.message === 'NO_GEMINI_KEY';
-                        skelEl.innerHTML = `<span style="color:var(--danger); font-size:0.85rem;">${icon('alert')} ${needKey ? 'Для Nano Banana 2 добавьте бесплатный ключ Google Gemini в «Настройки → API» (или выберите «Nano Banana (Puter · без ключа)» в панели выше).' : ('Nano Banana 2 (Gemini): ' + escapeHtml(e.message || 'ошибка'))}</span>` +
-                            (needKey ? `<button type="button" class="img-action-btn" style="margin-top:8px;" onclick="openSettingsModal('api')">Открыть Настройки → API</button>` : `<button class="img-action-btn" style="margin-top:8px;" data-retry-prompt="${safeDisplay}">${icon('refresh')} Повторить</button>`);
-                        bindRetryButtons(skelEl);
-                    }
-                    return;
+                finishImageGen();
+                if (skelEl) {
+                    const needKey = e && e.message === 'NO_GEMINI_KEY';
+                    skelEl.innerHTML = `<span style="color:var(--danger); font-size:0.85rem;">${icon('alert')} ${needKey ? 'Для этого режима нужен ключ Google Gemini в «Настройки → API». Без ключа выберите «Nano Banana 2.1 (Puter · без ключа)» в панели выше.' : ('Nano Banana 2 (Gemini): ' + escapeHtml(e.message || 'ошибка'))}</span>` +
+                        (needKey ? `<button type="button" class="img-action-btn" style="margin-top:8px;" onclick="openSettingsModal('api')">Открыть Настройки → API</button>` : `<button class="img-action-btn" style="margin-top:8px;" data-retry-prompt="${safeDisplay}">${icon('refresh')} Повторить</button>`);
+                    bindRetryButtons(skelEl);
                 }
-                console.info('Auto Nano Banana 2 fallback to Pollinations:', e && e.message);
+                return;
             }
         }
 
-        // 2) Puter.js без API-ключа (Nano Banana / FLUX.2 Pro / GPT Image)
+        // 2) Puter.js без API-ключа (Nano Banana 2.1 / GPT Image 2.6 / FLUX.2 Pro / Seedream 5 Pro / Grok / Ideogram)
         if (chosenEngine.startsWith('puter-')) {
             try {
                 const out = await generateWithPuterEngine(chosenEngine, promptForTopGen, gen.signal);
@@ -7672,7 +7712,7 @@ window.startImageGeneration = async function(promptText, override = null) {
                 if (e && e.isUserAbort) return;
                 finishImageGen();
                 if (skelEl) {
-                    skelEl.innerHTML = `<span style="color:var(--danger); font-size:0.85rem;">${icon('alert')} Puter: ${escapeHtml((e && e.message) || 'не удалось сгенерировать (возможно, нужно подтвердить вход во всплывающем окне Puter)')}</span>
+                    skelEl.innerHTML = `<span style="color:var(--danger); font-size:0.85rem;">${icon('alert')} Puter: ${escapeHtml((e && e.message) || 'не удалось сгенерировать (проверьте всплывающее окно входа Puter)')}</span>
                     <button class="img-action-btn" style="margin-top:8px;" data-retry-prompt="${safeDisplay}">${icon('refresh')} Повторить</button>`;
                     bindRetryButtons(skelEl);
                 }
@@ -7680,7 +7720,7 @@ window.startImageGeneration = async function(promptText, override = null) {
             }
         }
 
-        // 3) Pollinations (без ключа и регистрации)
+        // 3) Pollinations (без ключа и входа)
         let res = null;
         try {
             res = await fetch(primaryUrl, { signal: gen.signal });
