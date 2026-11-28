@@ -62,8 +62,117 @@ window.toggleWebSearch = function() {
     showToast(window.webSearchEnabled ? 'Веб-поиск включен' : 'Веб-поиск выключен');
 };
 
+const SEARCH_STOP_WORDS = new Set([
+    'скажи', 'подскажи', 'расскажи', 'пожалуйста', 'плиз', 'привет', 'здравствуй', 'можешь', 'найди', 'поищи', 'найти',
+    'какой', 'какая', 'какие', 'какое', 'что', 'кто', 'где', 'когда', 'почему', 'зачем', 'как', 'такое', 'такой',
+    'это', 'эти', 'этот', 'эта', 'мне', 'нам', 'меня', 'для', 'про', 'или', 'при', 'без', 'под', 'над', 'через',
+    'на', 'по', 'из', 'от', 'до', 'за', 'об', 'обо', 'во', 'со', 'данный', 'момент', 'сейчас', 'сегодня', 'интернете',
+    'сети', 'гугл', 'яндекс', 'список', 'дай', 'назови', 'перечисли', 'покажи', 'лучше', 'самый', 'самые',
+    'tell', 'please', 'what', 'which', 'who', 'where', 'when', 'why', 'how', 'the', 'and', 'for', 'with', 'about',
+    'currently', 'right', 'now', 'today', 'find', 'search', 'give', 'list', 'show', 'can', 'you', 'are', 'is'
+]);
+
+function extractSearchKeywords(query) {
+    const raw = String(query || '').toLowerCase().replace(/[?!.,:;"'«»()\[\]{}]/g, ' ');
+    const words = raw.split(/\s+/).map(w => w.trim()).filter(w => w.length >= 2 && !SEARCH_STOP_WORDS.has(w));
+    const expanded = [];
+    for (const w of words) {
+        if (w === 'ии') {
+            expanded.push('искусственный', 'интеллект', 'ai', 'llm');
+        } else if (w.startsWith('нейросет')) {
+            expanded.push(w, 'ai', 'llm');
+        } else if (w.startsWith('модел')) {
+            expanded.push(w, 'models', 'llm');
+        } else {
+            expanded.push(w);
+        }
+    }
+    return {
+        cleanText: words.join(' ').trim() || String(query || '').trim(),
+        coreWords: words,
+        matchStems: Array.from(new Set(expanded.map(w => w.length > 5 ? w.slice(0, 5) : w)))
+    };
+}
+
+function scoreSearchRelevance(item, kw) {
+    if (!item || !item.title || !item.url) return 0;
+    const titleL = String(item.title || '').toLowerCase();
+    const snipL = String(item.snippet || '').toLowerCase();
+    const urlL = String(item.url || '').toLowerCase();
+    let score = 0;
+    let matchedStems = 0;
+    for (const stem of kw.matchStems) {
+        if (stem.length < 2) continue;
+        const inTitle = titleL.includes(stem);
+        const inSnip = snipL.includes(stem);
+        const inUrl = urlL.includes(stem);
+        if (inTitle || inSnip || inUrl) {
+            matchedStems++;
+            score += (inTitle ? 4 : 0) + (inSnip ? 2 : 0) + (inUrl ? 1 : 0);
+        }
+    }
+    // Require genuine keyword match — never allow unrelated Wikipedia noise
+    if (matchedStems === 0) return 0;
+    if (kw.coreWords.length >= 2 && score < 3) return 0;
+    return score;
+}
+
+async function searchWithGeminiGrounding(query, signal) {
+    if (typeof ApiVault === 'undefined') return null;
+    const gem = ApiVault.get('gemini');
+    if (!gem || !gem.apiKey || gem.apiKey.length < 10) return null;
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), 9000);
+    const onParent = () => c.abort();
+    if (signal) signal.addEventListener('abort', onParent, { once: true });
+    try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(gem.apiKey)}`;
+        const res = await fetch(url, {
+            method: 'POST',
+            signal: c.signal,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: `Найди в Google актуальную и точную информацию по запросу пользователя: "${query}". Дай краткую фактическую сводку на русском с конкретными названиями, датами и цифрами.` }] }],
+                tools: [{ google_search: {} }]
+            })
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const cand = data && data.candidates && data.candidates[0];
+        if (!cand) return null;
+        const summary = (cand.content && cand.content.parts || []).map(p => p.text || '').join('\n').trim();
+        const chunks = (cand.groundingMetadata && cand.groundingMetadata.groundingChunks) || [];
+        const items = [];
+        chunks.forEach(ch => {
+            const w = ch && ch.web;
+            if (w && w.uri) {
+                items.push({
+                    title: String(w.title || w.uri).slice(0, 200),
+                    snippet: summary ? summary.slice(0, 360) : '',
+                    url: String(w.uri).slice(0, 500),
+                    score: 100
+                });
+            }
+        });
+        if (!items.length && summary) {
+            items.push({
+                title: 'Google Search (через Gemini)',
+                snippet: summary.slice(0, 800),
+                url: 'https://www.google.com/search?q=' + encodeURIComponent(query),
+                score: 100
+            });
+        }
+        return items.length ? { items, summary } : null;
+    } catch (_) {
+        return null;
+    } finally {
+        clearTimeout(t);
+        if (signal) signal.removeEventListener('abort', onParent);
+    }
+}
+
 async function searchWeb(query, externalSignal) {
-    const SEARCH_TIMEOUT = 10000;
+    const SEARCH_TIMEOUT = 11000;
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), SEARCH_TIMEOUT);
     const onExternalAbort = () => controller.abort();
@@ -73,7 +182,10 @@ async function searchWeb(query, externalSignal) {
     }
 
     const cleanQuery = String(query || '').trim();
-    const encodedQuery = encodeURIComponent(cleanQuery);
+    const kw = extractSearchKeywords(cleanQuery);
+    const searchPhrase = kw.cleanText;
+    const encodedClean = encodeURIComponent(searchPhrase);
+    const encodedRaw = encodeURIComponent(cleanQuery);
     const hasCyrillic = /[а-яё]/i.test(cleanQuery);
 
     const fetchJsonWithTimeout = async (url, ms) => {
@@ -95,17 +207,62 @@ async function searchWeb(query, externalSignal) {
 
     const stripHtmlTags = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'").trim();
 
-    // 1) DuckDuckGo Instant Answer API (native CORS *)
+    // 0) If user has Gemini API key connected, use REAL Google Search Grounding first!
+    try {
+        const gemRes = await searchWithGeminiGrounding(cleanQuery, controller.signal);
+        if (gemRes && gemRes.items && gemRes.items.length) {
+            clearTimeout(timeoutId);
+            gemRes.items._liveSummary = gemRes.summary;
+            return gemRes.items.slice(0, 6);
+        }
+    } catch (_) {}
+
+    // 1) DuckDuckGo HTML via allorigins /get JSON wrapper (fast 4.5s timeout)
+    const searchDdgHtml = async () => {
+        const data = await fetchJsonWithTimeout(
+            `https://api.allorigins.win/get?url=${encodeURIComponent('https://html.duckduckgo.com/html/?q=' + encodedClean)}`,
+            4500
+        );
+        const html = data && typeof data.contents === 'string' ? data.contents : '';
+        if (!html || html.length < 200) return [];
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const out = [];
+        const els = doc.querySelectorAll('.result, .web-result, .links_main');
+        for (let i = 0; i < Math.min(els.length, 6); i++) {
+            const el = els[i];
+            const titleEl = el.querySelector('.result__a, .result__title a, a.result__url, .result_title a');
+            const snippetEl = el.querySelector('.result__snippet, .result__body, .result__description');
+            const urlEl = el.querySelector('.result__url, .result__extras__url a, .result__href');
+            if (!titleEl) continue;
+            const title = (titleEl.textContent || '').trim();
+            const snippet = snippetEl ? (snippetEl.textContent || '').trim() : '';
+            let url = titleEl.href || (urlEl ? (urlEl.href || urlEl.textContent) : '');
+            if (url.includes('duckduckgo.com')) {
+                try {
+                    const uo = new URL(url);
+                    const cu = uo.searchParams.get('uddg') || uo.searchParams.get('url');
+                    if (cu) url = cu;
+                } catch (_) {}
+            }
+            if (url && !url.startsWith('http')) url = 'https://' + url.replace(/^\/\//, '');
+            if (title && url && url.startsWith('http')) {
+                out.push({ title: title.slice(0, 200), snippet: snippet.slice(0, 350), url: url.slice(0, 500), trustEngine: true });
+            }
+        }
+        return out;
+    };
+
+    // 2) DuckDuckGo Instant Answer API (native CORS *)
     const searchDdgInstant = async () => {
         const data = await fetchJsonWithTimeout(
-            `https://api.duckduckgo.com/?q=${encodedQuery}&format=json&no_html=1&skip_disambig=1`,
-            5500
+            `https://api.duckduckgo.com/?q=${encodedClean}&format=json&no_html=1&skip_disambig=1`,
+            4500
         );
         if (!data) return [];
         const items = [];
         if (data.AbstractText && data.AbstractURL) {
             items.push({
-                title: (data.Heading || cleanQuery).slice(0, 200),
+                title: (data.Heading || searchPhrase).slice(0, 200),
                 snippet: String(data.AbstractText).slice(0, 380),
                 url: String(data.AbstractURL).slice(0, 500)
             });
@@ -131,11 +288,11 @@ async function searchWeb(query, externalSignal) {
         return items;
     };
 
-    // 2) Wikipedia Search API (native CORS * via origin=*)
-    const searchWikipedia = async (lang) => {
+    // 3) Wikipedia Search API using cleaned keywords (strictly relevance-filtered!)
+    const searchWikipedia = async (lang, term) => {
         const data = await fetchJsonWithTimeout(
-            `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodedQuery}&format=json&origin=*&srlimit=4`,
-            5500
+            `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(term)}&format=json&origin=*&srlimit=5`,
+            4500
         );
         const hits = data && data.query && Array.isArray(data.query.search) ? data.query.search : [];
         return hits.map(h => ({
@@ -145,10 +302,11 @@ async function searchWeb(query, externalSignal) {
         }));
     };
 
-    // 3) Hacker News Algolia API (native CORS *, fresh tech/news discussions)
+    // 4) Hacker News Algolia API (fresh tech/AI news, strictly relevance-filtered!)
     const searchHn = async () => {
+        const enTerms = kw.matchStems.filter(s => /^[a-z0-9]/.test(s)).join(' ') || searchPhrase;
         const data = await fetchJsonWithTimeout(
-            `https://hn.algolia.com/api/v1/search?query=${encodedQuery}&hitsPerPage=3`,
+            `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(enTerms)}&tags=story&hitsPerPage=5`,
             4500
         );
         const hits = data && Array.isArray(data.hits) ? data.hits : [];
@@ -156,90 +314,43 @@ async function searchWeb(query, externalSignal) {
             .filter(h => h && h.title && (h.url || h.objectID))
             .map(h => ({
                 title: String(h.title).slice(0, 200),
-                snippet: (stripHtmlTags(h.story_text || h.comment_text || '') || `Обсуждение на Hacker News (${h.points || 0} голосов)`).slice(0, 350),
+                snippet: (stripHtmlTags(h.story_text || '') || `Hacker News (${h.points || 0} pts, ${(h.created_at || '').slice(0, 10)})`).slice(0, 350),
                 url: (h.url || `https://news.ycombinator.com/item?id=${h.objectID}`).slice(0, 500)
             }));
     };
 
-    // 4) Optional fast DDG HTML via allorigins (4s cap so it never blocks native-CORS results)
-    const searchDdgHtml = async () => {
-        const c = new AbortController();
-        const t = setTimeout(() => c.abort(), 4000);
-        const onParent = () => c.abort();
-        controller.signal.addEventListener('abort', onParent, { once: true });
-        try {
-            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent('https://html.duckduckgo.com/html/?q=' + encodedQuery)}`;
-            const response = await fetch(proxyUrl, { signal: c.signal, headers: { Accept: 'text/html' } });
-            if (!response.ok) return [];
-            const html = await response.text();
-            const doc = new DOMParser().parseFromString(html, 'text/html');
-            const out = [];
-            const els = doc.querySelectorAll('.result, .web-result, .links_main');
-            for (let i = 0; i < Math.min(els.length, 5); i++) {
-                const el = els[i];
-                const titleEl = el.querySelector('.result__a, .result__title a, a.result__url, .result_title a');
-                const snippetEl = el.querySelector('.result__snippet, .result__body, .result__description');
-                const urlEl = el.querySelector('.result__url, .result__extras__url a, .result__href');
-                if (!titleEl) continue;
-                const title = (titleEl.textContent || '').trim();
-                const snippet = snippetEl ? (snippetEl.textContent || '').trim() : '';
-                let url = titleEl.href || (urlEl ? (urlEl.href || urlEl.textContent) : '');
-                if (url.includes('duckduckgo.com')) {
-                    try {
-                        const uo = new URL(url);
-                        const cu = uo.searchParams.get('uddg') || uo.searchParams.get('url');
-                        if (cu) url = cu;
-                    } catch (_) {}
-                }
-                if (url && !url.startsWith('http')) url = 'https://' + url.replace(/^\/\//, '');
-                if (title && url && url.startsWith('http')) {
-                    out.push({ title: title.slice(0, 200), snippet: snippet.slice(0, 350), url: url.slice(0, 500) });
-                }
-            }
-            return out;
-        } catch (_) {
-            return [];
-        } finally {
-            clearTimeout(t);
-            controller.signal.removeEventListener('abort', onParent);
-        }
-    };
-
     try {
         const primaryWikiLang = hasCyrillic ? 'ru' : 'en';
-        const secondaryWikiLang = hasCyrillic ? 'en' : 'ru';
+        const wikiTerm = kw.cleanText.replace(/\bии\b/gi, 'искусственный интеллект');
 
         const settled = await Promise.allSettled([
             searchDdgHtml(),
             searchDdgInstant(),
-            searchWikipedia(primaryWikiLang),
+            searchWikipedia(primaryWikiLang, wikiTerm),
             searchHn()
         ]);
 
-        let combined = [];
+        const scored = [];
         for (const s of settled) {
-            if (s.status === 'fulfilled' && Array.isArray(s.value)) {
-                combined.push(...s.value);
+            if (s.status !== 'fulfilled' || !Array.isArray(s.value)) continue;
+            for (const item of s.value) {
+                const rel = item.trustEngine ? Math.max(5, scoreSearchRelevance(item, kw)) : scoreSearchRelevance(item, kw);
+                if (rel > 0) scored.push({ ...item, _score: rel });
             }
-        }
-
-        // If very few results, also try secondary Wikipedia language
-        if (combined.length < 2 && !controller.signal.aborted) {
-            const extraWiki = await searchWikipedia(secondaryWikiLang);
-            combined.push(...extraWiki);
         }
 
         clearTimeout(timeoutId);
 
-        // Deduplicate by URL
+        scored.sort((a, b) => (b._score || 0) - (a._score || 0));
+
         const seen = new Set();
         const results = [];
-        for (const item of combined) {
+        for (const item of scored) {
             const norm = String(item.url || '').replace(/\/+$/, '').toLowerCase();
             if (!norm || seen.has(norm)) continue;
             seen.add(norm);
-            results.push(item);
-            if (results.length >= 7) break;
+            results.push({ title: item.title, snippet: item.snippet, url: item.url });
+            if (results.length >= 6) break;
         }
 
         return results.length > 0 ? results : null;
@@ -260,6 +371,9 @@ function buildWebSearchContext(results, userQuery) {
     
     let context = '\n\n[АКТУАЛЬНЫЕ РЕЗУЛЬТАТЫ ПОИСКА В СЕТИ]:\n';
     context += `Запрос пользователя: "${userQuery}"\n\n`;
+    if (results._liveSummary) {
+        context += `Сводка из Google Поиска:\n${results._liveSummary}\n\n`;
+    }
     
     results.forEach((result, index) => {
         context += `${index + 1}. Источник: ${result.title}\n`;
@@ -3214,15 +3328,36 @@ function hasUsableApiKey(settings) {
     return !!(s && s.apiKey && cleanApiKey(s.apiKey).length > 5);
 }
 
-// Есть ли у пользователя ключ OpenRouter (тогда работают модели из списка, а не только бесплатный резерв)
+// Есть ли у пользователя ключ OpenRouter (проверяем и Multi-API Vault, и старые настройки)
 function hasOpenRouterKey() {
+    if (typeof ApiVault !== 'undefined') {
+        const or = ApiVault.get('openrouter');
+        if (or && or.apiKey && cleanApiKey(or.apiKey).length > 5) return true;
+    }
     const s = getApiSettings();
     return isOpenRouterEndpoint(s.endpoint) && hasUsableApiKey(s);
 }
 
+function isVaultModelId(id) {
+    return typeof id === 'string' && id.startsWith('vault:');
+}
+
+function parseVaultModelId(id) {
+    if (!isVaultModelId(id)) return null;
+    const parts = id.split(':');
+    if (parts.length < 3) return null;
+    const provider = parts[1];
+    const model = parts.slice(2).join(':');
+    return { provider, model };
+}
+
 function isCustomProviderActive() {
+    if (isVaultModelId(window.selectedFreeModel)) return false;
     const s = getApiSettings();
-    return !isOpenRouterEndpoint(s.endpoint);
+    if (isOpenRouterEndpoint(s.endpoint)) return false;
+    // Если эндпоинт относится к известному пресету в Multi-API Vault, работаем через единый каталог + «Другие модели»
+    if (typeof detectPresetKey === 'function' && detectPresetKey(s.endpoint)) return false;
+    return true;
 }
 
 function defaultModelId() {
@@ -3491,7 +3626,8 @@ function getApiSettings() {
 
 function refreshSettingsUI() {
     const { apiKey } = getApiSettings();
-    const configured = !!(apiKey && apiKey.length > 5);
+    const vaultCount = typeof ApiVault !== 'undefined' ? ApiVault.connectedAllProviders().length : 0;
+    const configured = !!(apiKey && apiKey.length > 5) || vaultCount > 0;
     const btn1 = document.getElementById('headerSettingsBtn');
     const btn2 = document.getElementById('sidebarSettingsBtn');
     if (btn1) btn1.classList.toggle('api-configured', configured);
@@ -3601,15 +3737,148 @@ function detectPresetKey(endpoint) {
     return '';
 }
 
+const API_VAULT_KEY = 'quanta_api_vault_v1';
+const ApiVault = {
+    _loadRaw() {
+        try {
+            const raw = localStorage.getItem(API_VAULT_KEY);
+            const obj = raw ? JSON.parse(raw) : {};
+            return (obj && typeof obj === 'object') ? obj : {};
+        } catch (_) {
+            return {};
+        }
+    },
+    _saveRaw(obj) {
+        try { localStorage.setItem(API_VAULT_KEY, JSON.stringify(obj)); } catch (_) {}
+    },
+    migrateLegacy() {
+        const vault = this._loadRaw();
+        if (vault._migrated) return vault;
+        try {
+            const legacy = getApiSettings();
+            if (legacy && (legacy.apiKey || legacy.endpoint !== DEFAULT_ENDPOINT)) {
+                const pk = detectPresetKey(legacy.endpoint) || 'custom';
+                vault[pk] = {
+                    apiKey: cleanApiKey(legacy.apiKey || ''),
+                    endpoint: legacy.endpoint || (API_PRESETS[pk] ? API_PRESETS[pk].endpoint : DEFAULT_ENDPOINT),
+                    model: legacy.model || (API_PRESETS[pk] ? API_PRESETS[pk].model : ''),
+                    enabled: true
+                };
+            }
+        } catch (_) {}
+        vault._migrated = true;
+        this._saveRaw(vault);
+        return vault;
+    },
+    all() {
+        return this.migrateLegacy();
+    },
+    get(provider) {
+        const v = this.all();
+        return v[provider] || null;
+    },
+    set(provider, entry) {
+        if (!provider) return;
+        const v = this.all();
+        const prev = v[provider] || {};
+        const key = cleanApiKey(entry.apiKey != null ? entry.apiKey : (prev.apiKey || ''));
+        const endpoint = entry.endpoint || prev.endpoint || (API_PRESETS[provider] ? API_PRESETS[provider].endpoint : DEFAULT_ENDPOINT);
+        const model = entry.model != null ? String(entry.model).trim() : (prev.model || (API_PRESETS[provider] ? API_PRESETS[provider].model : ''));
+        const fetchedModels = Array.isArray(entry.fetchedModels) ? entry.fetchedModels : (prev.fetchedModels || []);
+        const isOllama = provider === 'ollama';
+        if (!key && !isOllama && provider !== 'custom') {
+            delete v[provider];
+        } else {
+            v[provider] = { apiKey: key, endpoint, model, fetchedModels, enabled: isOllama ? (entry.enabled !== false) : !!key };
+        }
+        this._saveRaw(v);
+    },
+    remove(provider) {
+        const v = this.all();
+        delete v[provider];
+        this._saveRaw(v);
+    },
+    connectedExternalProviders() {
+        const v = this.all();
+        const order = ['gemini', 'openai', 'deepseek', 'groq', 'mistral', 'xai', 'together', 'ollama', 'custom'];
+        return order.filter(k => {
+            const e = v[k];
+            if (!e) return false;
+            if (k === 'ollama') return e.enabled === true;
+            return !!(e.apiKey && cleanApiKey(e.apiKey).length > 5);
+        });
+    },
+    connectedAllProviders() {
+        const list = [];
+        const or = this.get('openrouter');
+        if (or && or.apiKey && cleanApiKey(or.apiKey).length > 5) list.push('openrouter');
+        return list.concat(this.connectedExternalProviders());
+    },
+    modelsForProvider(provider) {
+        const preset = API_PRESETS[provider];
+        const saved = this.get(provider) || {};
+        const seen = new Set();
+        const out = [];
+        const push = (id) => {
+            const m = String(id || '').trim();
+            if (!m || seen.has(m)) return;
+            seen.add(m);
+            out.push(m);
+        };
+        if (saved.model) push(saved.model);
+        if (preset && Array.isArray(preset.models)) preset.models.forEach(push);
+        if (Array.isArray(saved.fetchedModels)) saved.fetchedModels.slice(0, 18).forEach(push);
+        return out;
+    }
+};
+
+function renderConnectedApisBar() {
+    const bar = $id('connectedApisBar');
+    if (!bar) return;
+    const connected = ApiVault.connectedAllProviders();
+    if (!connected.length) {
+        bar.hidden = true;
+        bar.innerHTML = '';
+        return;
+    }
+    bar.hidden = false;
+    bar.innerHTML = '<span class="connected-apis-label">Подключены:</span>' + connected.map(pk => {
+        const label = (API_PRESETS[pk] && API_PRESETS[pk].label) || 'Свой API';
+        return `<span class="connected-api-pill"><button type="button" class="connected-api-open" data-vault-open="${escapeAttr(pk)}">${escapeHtml(label)}</button><button type="button" class="connected-api-del" data-vault-del="${escapeAttr(pk)}" title="Удалить ключ ${escapeAttr(label)}" aria-label="Удалить ключ ${escapeAttr(label)}">×</button></span>`;
+    }).join('');
+    bar.querySelectorAll('[data-vault-open]').forEach(b => {
+        b.addEventListener('click', () => applyPreset(b.dataset.vaultOpen));
+    });
+    bar.querySelectorAll('[data-vault-del]').forEach(b => {
+        b.addEventListener('click', () => {
+            const pk = b.dataset.vaultDel;
+            ApiVault.remove(pk);
+            const epEl = $id('settingsEndpoint');
+            if (detectPresetKey(epEl ? epEl.value : '') === pk) {
+                const keyEl = $id('settingsApiKey');
+                if (keyEl) keyEl.value = '';
+                localStorage.setItem(API_SETTINGS_KEY, JSON.stringify({ apiKey: '', endpoint: epEl ? epEl.value : DEFAULT_ENDPOINT, model: '' }));
+            }
+            refreshSettingsUI();
+            renderApiKeyHint();
+            showToast('Ключ удалён');
+        });
+    });
+}
+
 function renderProviderExtras() {
     const epEl = $id('settingsEndpoint');
     const guide = $id('apiProviderGuide');
     const chips = $id('apiModelChips');
     const activeKey = detectPresetKey(epEl ? epEl.value : DEFAULT_ENDPOINT);
+    const connectedSet = new Set(ApiVault.connectedAllProviders());
 
     document.querySelectorAll('.preset-btn[data-preset]').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-preset') === activeKey);
+        const pk = btn.getAttribute('data-preset');
+        btn.classList.toggle('active', pk === activeKey);
+        btn.classList.toggle('connected', connectedSet.has(pk));
     });
+    renderConnectedApisBar();
 
     const p = API_PRESETS[activeKey];
     if (guide) {
@@ -3621,8 +3890,9 @@ function renderProviderExtras() {
         }
     }
     if (chips) {
-        if (p && p.models && p.models.length && activeKey !== 'openrouter') {
-            chips.innerHTML = p.models.map(m =>
+        const avail = activeKey ? ApiVault.modelsForProvider(activeKey) : [];
+        if (p && avail.length && activeKey !== 'openrouter') {
+            chips.innerHTML = avail.slice(0, 10).map(m =>
                 `<button type="button" class="model-chip-btn" data-pick-model="${escapeAttr(m)}">${escapeHtml(m)}</button>`
             ).join('');
             chips.querySelectorAll('[data-pick-model]').forEach(btn => {
@@ -3692,7 +3962,10 @@ function saveApiSettingsFromFields(opts = {}) {
     }
     try {
         localStorage.setItem(API_SETTINGS_KEY, JSON.stringify({ apiKey, endpoint, model }));
+        const pk = detectPresetKey(endpoint) || 'custom';
+        ApiVault.set(pk, { apiKey, endpoint, model, enabled: pk === 'ollama' ? true : !!apiKey });
         refreshSettingsUI();
+        renderProviderExtras();
         return true;
     } catch (e) {
         console.error('Failed to save API settings:', e);
@@ -3709,15 +3982,30 @@ window.saveApiSettings = function() {
 };
 
 window.applyPreset = function(type) {
+    const keyInput = $id('settingsApiKey');
     const endpointInput = $id('settingsEndpoint');
     const modelInput = $id('settingsModelName');
     const p = API_PRESETS[type];
     if (!p) return;
-    if (endpointInput) endpointInput.value = p.endpoint;
-    if (modelInput) modelInput.value = p.model;
-    if (saveApiSettingsFromFields()) flashSaved();
+    // Сначала сохраняем текущий открытый провайдер в Vault, чтобы не потерять введённый ключ
+    saveApiSettingsFromFields();
+    const saved = ApiVault.get(type);
+    if (keyInput) keyInput.value = (saved && saved.apiKey) ? saved.apiKey : '';
+    if (endpointInput) endpointInput.value = (saved && saved.endpoint) ? saved.endpoint : p.endpoint;
+    if (modelInput) modelInput.value = (saved && saved.model) ? saved.model : p.model;
+    try {
+        localStorage.setItem(API_SETTINGS_KEY, JSON.stringify({
+            apiKey: keyInput ? cleanApiKey(keyInput.value) : '',
+            endpoint: endpointInput ? endpointInput.value : p.endpoint,
+            model: modelInput ? modelInput.value : p.model
+        }));
+        if (type === 'ollama') {
+            ApiVault.set('ollama', { apiKey: '', endpoint: p.endpoint, model: modelInput ? modelInput.value : p.model, enabled: true });
+        }
+    } catch (_) {}
+    refreshSettingsUI();
     renderApiKeyHint();
-    showToast('Пресет применён: ' + p.label);
+    showToast('Выбран провайдер: ' + p.label + ' (все другие ключи сохранены)');
 };
 
 function fillApiFields() {
@@ -3812,7 +4100,21 @@ async function testApiConnection() {
             const j = await r.json().catch(() => null);
             const list = j && Array.isArray(j.data) ? j.data : (j && Array.isArray(j.models) ? j.models : null);
             let msg = 'Подключение работает';
-            if (list) msg += ': доступно моделей — ' + list.length;
+            if (list) {
+                msg += ': доступно моделей — ' + list.length;
+                const pk = detectPresetKey(endpoint) || 'custom';
+                const modelIds = list
+                    .map(x => (typeof x === 'string' ? x : (x && (x.id || x.name))))
+                    .filter(Boolean)
+                    .map(id => String(id).replace(/^models\//, ''))
+                    .filter(id => !/embed|tts|whisper|moderation|dall-e|imagen|veo|audio|realtime/i.test(id))
+                    .slice(0, 20);
+                if (modelIds.length) {
+                    ApiVault.set(pk, { apiKey: key, endpoint, model: s.model, fetchedModels: modelIds, enabled: true });
+                    renderProviderExtras();
+                    if (typeof renderModelDropdown === 'function') renderModelDropdown();
+                }
+            }
             if (list && s.model && !list.some(m => m && (m.id === s.model || m.name === s.model || m.model === s.model))) {
                 msg += '. Внимание: модель «' + s.model + '» у этого провайдера не найдена';
             }
@@ -4830,6 +5132,10 @@ function currentTextModelId() {
 
 function modelBadgeLabel(id) {
     if (id === IMAGE_MODE_ID) return 'Картинки';
+    const v = parseVaultModelId(id);
+    if (v) {
+        return String(v.model).replace(/^[^/]+\//, '');
+    }
     if (isCustomProviderActive()) {
         const m = getApiSettings().model;
         return m ? String(m).replace(/^[^/]+\//, '') : 'Свой провайдер';
@@ -4844,8 +5150,12 @@ function updateModelBadge() {
     if (modeEl) modeEl.textContent = label.length > 17 ? label.slice(0, 16) + '…' : label;
     const btn = document.getElementById('modelDropdownBtn');
     if (btn) {
+        const v = parseVaultModelId(id);
         let full = id === IMAGE_MODE_ID ? 'Режим картинок' : label;
-        if (id !== IMAGE_MODE_ID && !isCustomProviderActive() && !hasOpenRouterKey() && !(FREE_MODELS_CATALOG[id] && FREE_MODELS_CATALOG[id].keyless)) {
+        if (v) {
+            const pLabel = (API_PRESETS[v.provider] && API_PRESETS[v.provider].label) || v.provider;
+            full = `${label} (API — ${pLabel})`;
+        } else if (id !== IMAGE_MODE_ID && !isCustomProviderActive() && !hasOpenRouterKey() && !(FREE_MODELS_CATALOG[id] && FREE_MODELS_CATALOG[id].keyless)) {
             full += ' — без ключа отвечает ' + KEYLESS_MODEL_LABEL;
         }
         btn.title = 'Модель: ' + full;
@@ -4874,42 +5184,69 @@ function modelItemHtml(id, name, tag, extraClass) {
         `<span class="model-item-tag">${escapeHtml(tag)}</span></span></div>`;
 }
 
+let _modelMenuOtherView = false;
+
 function renderModelDropdown() {
     const menu = document.getElementById('modelDropdownMenu');
     if (!menu) return;
-    const s = getApiSettings();
+    const extProviders = ApiVault.connectedExternalProviders();
     let html = '';
-    if (!isOpenRouterEndpoint(s.endpoint)) {
-        let host = '';
-        try { host = new URL(s.endpoint).hostname; } catch (_) {}
-        html += '<div class="model-group-label" role="presentation">Свой провайдер</div>';
-        html += modelItemHtml('__custom__', s.model || 'Модель не указана', host ? 'Подключено: ' + host : 'Настройки → API');
-        html += '<div class="model-group-label" role="presentation">Картинки</div>';
-        const img = FREE_MODELS_CATALOG[IMAGE_MODE_ID];
-        html += modelItemHtml(IMAGE_MODE_ID, img.name, img.brand + ' • ' + img.tag);
-        html += '<div class="model-dropdown-note" role="presentation">Ответы даёт модель вашего провайдера из «Настройки → API». ' +
-            'Модели из каталога OpenRouter появятся, если вернуть адрес OpenRouter. ' +
-            '<button type="button" class="model-note-link" data-open-api-settings>Открыть настройки</button></div>';
-    } else {
-        const hasKey = hasUsableApiKey(s);
-        MODEL_GROUPS.forEach(g => {
-            const ids = Object.keys(FREE_MODELS_CATALOG).filter(id => FREE_MODELS_CATALOG[id].group === g.id);
-            if (!ids.length) return;
-            html += `<div class="model-group-label" role="presentation">${escapeHtml(g.label)}</div>`;
-            ids.forEach(id => {
-                const e = FREE_MODELS_CATALOG[id];
-                let tag = e.tag;
-                let cls = '';
-                if (!hasKey && g.id === 'free') { tag = 'нужен бесплатный ключ'; cls = 'needs-key'; }
-                if (!hasKey && g.id === 'paid') { tag = 'нужен ключ с балансом'; cls = 'needs-key'; }
-                html += modelItemHtml(id, e.name, e.brand + ' • ' + tag, cls);
+
+    if (_modelMenuOtherView) {
+        html += `<button type="button" class="model-subnav-btn" data-model-view="main">‹ Назад к основным моделям</button>`;
+        if (!extProviders.length) {
+            html += '<div class="model-dropdown-note" role="presentation">Пока не подключено ни одного дополнительного API.<br>Добавьте ключ Google Gemini, OpenAI, DeepSeek, Groq или другого провайдера в настройках — и их модели появятся здесь по категориям.<br><button type="button" class="model-note-link" data-open-api-settings style="margin-top:6px;">Подключить API →</button></div>';
+        } else {
+            extProviders.forEach(pk => {
+                const p = API_PRESETS[pk];
+                const label = p ? p.label : 'Свой провайдер';
+                const models = ApiVault.modelsForProvider(pk);
+                html += `<div class="model-group-label model-group-api" role="presentation">API — ${escapeHtml(label)}</div>`;
+                if (!models.length) {
+                    html += '<div class="model-dropdown-note" role="presentation">Укажите название модели в Настройки → API</div>';
+                } else {
+                    models.forEach(m => {
+                        const shortName = m.replace(/^[^/]+\//, '');
+                        html += modelItemHtml(`vault:${pk}:${m}`, shortName, `API — ${label}`);
+                    });
+                }
             });
-        });
-        html += '<div class="model-dropdown-note" role="presentation">' + (hasKey
-            ? 'Ключ OpenRouter подключён. Если выбранная модель занята, ответит запасная — её название видно под ответом.'
-            : `Без ключа все ответы даёт ${KEYLESS_MODEL_LABEL} (OpenAI, через Pollinations). Чтобы включить Nemotron, Gemma и другие модели, добавьте бесплатный ключ OpenRouter. ` +
-              '<button type="button" class="model-note-link" data-open-api-settings>Как получить ключ</button>') + '</div>';
+            html += '<div class="model-dropdown-note" role="presentation"><button type="button" class="model-note-link" data-open-api-settings>+ Подключить или настроить API</button></div>';
+        }
+        menu.innerHTML = html;
+        markActiveModel(window.selectedFreeModel);
+        fitModelDropdown(menu);
+        return;
     }
+
+    const hasKey = hasOpenRouterKey();
+    const otherBadge = extProviders.length
+        ? extProviders.map(pk => (API_PRESETS[pk] ? API_PRESETS[pk].label.replace('Google ', '').replace('Local ', '') : pk)).slice(0, 3).join(', ')
+        : 'Gemini, OpenAI, DeepSeek…';
+
+    html += `<button type="button" class="model-other-trigger${isVaultModelId(window.selectedFreeModel) ? ' has-active' : ''}" data-model-view="other">` +
+        `<span class="model-other-left"><strong>Другие модели</strong><small>${escapeHtml(otherBadge)}</small></span>` +
+        `<span class="model-other-arrow">${extProviders.length ? `<span class="model-api-count">${extProviders.length} API</span>` : ''}›</span></button>`;
+
+    MODEL_GROUPS.forEach(g => {
+        const ids = Object.keys(FREE_MODELS_CATALOG).filter(id => FREE_MODELS_CATALOG[id].group === g.id);
+        if (!ids.length) return;
+        html += `<div class="model-group-label" role="presentation">${escapeHtml(g.label)}</div>`;
+        ids.forEach(id => {
+            const e = FREE_MODELS_CATALOG[id];
+            let tag = e.tag;
+            let cls = '';
+            if (!hasKey && g.id === 'free') { tag = 'нужен бесплатный ключ'; cls = 'needs-key'; }
+            if (!hasKey && g.id === 'paid') { tag = 'нужен ключ с балансом'; cls = 'needs-key'; }
+            html += modelItemHtml(id, e.name, e.brand + ' • ' + tag, cls);
+        });
+    });
+
+    html += '<div class="model-dropdown-note" role="presentation">' + (hasKey
+        ? 'Отвечает ровно та модель, которую вы выбрали (без тихой подмены). Автоподбор работает только в пункте «Автовыбор».'
+        : `Без ключа отвечает ${KEYLESS_MODEL_LABEL}. Подключите OpenRouter, Gemini, OpenAI или другие ключи в «Настройки → API». ` +
+          '<button type="button" class="model-note-link" data-open-api-settings>Настроить API</button>') + '</div>';
+
     menu.innerHTML = html;
     markActiveModel(window.selectedFreeModel);
 }
@@ -4919,6 +5256,13 @@ function setupModelDropdown() {
     if (!menu || menu.dataset.ready) return;
     menu.dataset.ready = '1';
     menu.addEventListener('click', (e) => {
+        const viewBtn = e.target.closest('[data-model-view]');
+        if (viewBtn) {
+            e.stopPropagation();
+            _modelMenuOtherView = viewBtn.dataset.modelView === 'other';
+            renderModelDropdown();
+            return;
+        }
         if (e.target.closest('[data-open-api-settings]')) {
             menu.style.display = 'none';
             if (typeof openSettingsModal === 'function') openSettingsModal('api');
@@ -4946,6 +5290,7 @@ window.toggleModelDropdown = function() {
     if (!menu) return;
     const open = menu.style.display !== 'block';
     if (open) {
+        _modelMenuOtherView = isVaultModelId(window.selectedFreeModel);
         setupModelDropdown();
         renderModelDropdown();
     }
@@ -5001,12 +5346,11 @@ function persistSelectedModel(id) {
 window.selectModel = function(modelId, label) {
     let id = String(modelId || '');
     if (id === '__custom__') {
-        // свой провайдер: выходим из режима картинок, модель берётся из настроек
         id = currentTextModelId();
-    } else {
+    } else if (!isVaultModelId(id)) {
         id = resolveModelId(id);
     }
-    if (!FREE_MODELS_CATALOG[id]) id = defaultModelId();
+    if (!isVaultModelId(id) && !FREE_MODELS_CATALOG[id]) id = defaultModelId();
     const prev = window.selectedFreeModel;
     if (id === IMAGE_MODE_ID && prev && prev !== IMAGE_MODE_ID) {
         const sv = savedModelId();
@@ -5019,6 +5363,13 @@ window.selectModel = function(modelId, label) {
     updateModelBadge();
     updateImageOptionsBar();
     closeModelDropdown();
+
+    const v = parseVaultModelId(id);
+    if (v) {
+        const pLabel = (API_PRESETS[v.provider] && API_PRESETS[v.provider].label) || v.provider;
+        showToast(`Модель: ${modelBadgeLabel(id)} (API — ${pLabel})`);
+        return;
+    }
 
     const e = FREE_MODELS_CATALOG[id];
     const name = modelBadgeLabel(id);
@@ -5049,12 +5400,10 @@ function restoreSelectedModel() {
     let saved = savedModelId();
     let marker = null;
     try { marker = localStorage.getItem(MODEL_CATALOG_MARKER_KEY); } catch (_) {}
-    if (saved && marker !== MODEL_CATALOG_VERSION) {
-        // До обновления «Opus 4.8» хранился под идентификатором moonshotai/kimi-k3 — это не выбор платной Kimi
+    if (saved && marker !== MODEL_CATALOG_VERSION && !isVaultModelId(saved)) {
         if (saved === 'moonshotai/kimi-k3' || Object.prototype.hasOwnProperty.call(LEGACY_MODEL_IDS, saved)) {
             saved = saved === 'moonshotai/kimi-k3' ? '' : (LEGACY_MODEL_IDS[saved] || '');
         }
-        // Без ключа старые «бесплатные без ключа» модели на деле отвечали через резервный сервис — честно показываем его
         if (saved && saved !== IMAGE_MODE_ID && !hasOpenRouterKey()) saved = '';
         try {
             if (saved && FREE_MODELS_CATALOG[saved]) localStorage.setItem(SELECTED_MODEL_KEY, saved);
@@ -5062,7 +5411,11 @@ function restoreSelectedModel() {
         } catch (_) {}
     }
     try { localStorage.setItem(MODEL_CATALOG_MARKER_KEY, MODEL_CATALOG_VERSION); } catch (_) {}
-    window.selectedFreeModel = (saved && FREE_MODELS_CATALOG[saved]) ? saved : defaultModelId();
+    const validVault = isVaultModelId(saved) && (() => {
+        const v = parseVaultModelId(saved);
+        return !!(v && ApiVault.connectedExternalProviders().includes(v.provider));
+    })();
+    window.selectedFreeModel = (validVault || (saved && FREE_MODELS_CATALOG[saved])) ? saved : defaultModelId();
     _modelUiReady = true;
     setupModelDropdown();
     renderModelDropdown();
@@ -5909,32 +6262,56 @@ function mergeSystemPrompt(messages, sys) {
     return [{ role: 'system', content: sys }, ...messages];
 }
 
-// План запроса: какие модели и в каком порядке пробовать
+// План запроса: строго выбранная модель без тихой подмены на случайные модели!
 function planModelSteps(explicitModel, opts, hasImages) {
     const settings = getApiSettings();
-    const key = hasUsableApiKey(settings) ? cleanApiKey(settings.apiKey) : '';
+    const orEntry = ApiVault.get('openrouter');
+    const orKey = (orEntry && orEntry.apiKey && cleanApiKey(orEntry.apiKey).length > 5)
+        ? cleanApiKey(orEntry.apiKey)
+        : (isOpenRouterEndpoint(settings.endpoint) && hasUsableApiKey(settings) ? cleanApiKey(settings.apiKey) : '');
+    const orEndpoint = (orEntry && orEntry.endpoint) || DEFAULT_ENDPOINT;
+
     const keyless = (n) => [
         { kind: 'keyless', model: 'openai-fast', endpoint: KEYLESS_OPENAI_ENDPOINT },
         { kind: 'keyless', model: 'openai', endpoint: KEYLESS_OPENAI_ENDPOINT }
     ].slice(0, n || 2);
-    const openrouter = (ids) => ids.map(model => ({ kind: 'openrouter', model, endpoint: settings.endpoint || DEFAULT_ENDPOINT }));
+    const openrouter = (ids) => ids.map(model => ({ kind: 'openrouter', model, endpoint: orEndpoint, key: orKey }));
 
-    // Свой провайдер (Groq, Ollama и т.п.): только его модель, без подмены на другие сервисы
-    if (!isOpenRouterEndpoint(settings.endpoint)) {
+    // 1) Выбрана модель из Multi-API Vault («Другие модели»: API — Gemini, OpenAI, DeepSeek, Groq…)
+    const chosenRaw = explicitModel || currentTextModelId();
+    const vaultPick = parseVaultModelId(chosenRaw);
+    if (vaultPick && !opts.utility) {
+        const entry = ApiVault.get(vaultPick.provider);
+        const preset = API_PRESETS[vaultPick.provider];
+        const ep = (entry && entry.endpoint) || (preset && preset.endpoint);
+        const k = entry && entry.apiKey ? cleanApiKey(entry.apiKey) : '';
+        if (!ep || (vaultPick.provider !== 'ollama' && !k)) {
+            if (typeof openSettingsModal === 'function') openSettingsModal('api');
+            throw finalError(`Для провайдера ${(preset && preset.label) || vaultPick.provider} не задан API-ключ в «Настройки → API»`);
+        }
+        return {
+            primary: chosenRaw,
+            steps: [{ kind: 'custom', model: vaultPick.model, endpoint: ep, key: k, provider: vaultPick.provider }]
+        };
+    }
+
+    // 2) Полностью кастомный (неизвестный) провайдер
+    if (isCustomProviderActive()) {
         if (!settings.model) {
             if (typeof openSettingsModal === 'function') openSettingsModal('api');
             throw finalError('Для своего провайдера укажите название модели в «Настройки → API»');
         }
-        return { primary: settings.model, steps: [{ kind: 'custom', model: settings.model, endpoint: settings.endpoint, key }] };
+        const k = hasUsableApiKey(settings) ? cleanApiKey(settings.apiKey) : '';
+        return { primary: settings.model, steps: [{ kind: 'custom', model: settings.model, endpoint: settings.endpoint, key: k }] };
     }
 
     let primary = resolveModelId(explicitModel || '') || currentTextModelId();
-    if (primary === IMAGE_MODE_ID) primary = defaultModelId();
+    if (primary === IMAGE_MODE_ID || isVaultModelId(primary)) primary = defaultModelId();
     const entry = FREE_MODELS_CATALOG[primary];
 
-    if (hasImages && !key) throw finalError(VISION_NEEDS_KEY_MESSAGE);
+    if (hasImages && !orKey) throw finalError(VISION_NEEDS_KEY_MESSAGE);
 
-    if (!key) {
+    if (!orKey) {
         if (!isFreeModelSelected(primary)) {
             if (typeof openSettingsModal === 'function') openSettingsModal('api');
             throw finalError(`${displayModelName(primary)} — платная модель: нужен ключ OpenRouter с балансом (Настройки → API). Бесплатно без ключа отвечает ${KEYLESS_MODEL_LABEL} — её можно выбрать в списке моделей`);
@@ -5942,20 +6319,28 @@ function planModelSteps(explicitModel, opts, hasImages) {
         return { primary: KEYLESS_MODEL_ID, steps: keyless(2) };
     }
 
-    let chain;
-    if (Array.isArray(opts.chain) && opts.chain.length) {
-        chain = opts.chain.slice();
-    } else if (hasImages) {
-        chain = VISION_MODELS_CHAIN.slice();
-    } else if (entry && entry.keyless) {
-        return { primary, steps: keyless(2) };
-    } else {
-        chain = (MODEL_FAMILY_FALLBACKS[primary] || [primary]).slice();
+    // Служебные утилитарные запросы (улучшение промпта картинки и т.п.) могут использовать запасную цепочку
+    if (opts.utility) {
+        const uChain = [primary, 'openrouter/free'];
+        return { primary, steps: [...openrouter(uChain), ...keyless(1)] };
     }
-    if (!chain.includes('openrouter/free')) chain.push('openrouter/free');
-    const steps = openrouter(chain);
-    if (!hasImages) steps.push(...keyless(1));
-    return { primary: chain[0], steps };
+
+    if (Array.isArray(opts.chain) && opts.chain.length) {
+        return { primary: opts.chain[0], steps: openrouter(opts.chain) };
+    }
+    if (hasImages) {
+        return { primary: VISION_MODELS_CHAIN[0], steps: openrouter(VISION_MODELS_CHAIN) };
+    }
+    if (entry && entry.keyless) {
+        return { primary, steps: keyless(2) };
+    }
+    // Автовыбор — единственный пункт, который намеренно роутит между бесплатными моделями
+    if (primary === 'openrouter/free') {
+        return { primary, steps: [...openrouter(['openrouter/free']), ...keyless(1)] };
+    }
+    // Для ЛЮБОЙ конкретно выбранной пользователем модели (Kimi K3, GLM 5.3, Nemotron, Gemma 4 и т.д.)
+    // отправляем запрос СТРОГО к выбранной модели, без тихой подмены на ERNIE / openrouter/free!
+    return { primary, steps: openrouter([primary]) };
 }
 
 async function _callOpenAICompatible(messages, onProgress, explicitModel, opts) {
@@ -5993,7 +6378,7 @@ async function _callOpenAICompatible(messages, onProgress, explicitModel, opts) 
         }
         const headers = { 'Content-Type': 'application/json' };
         if (step.kind === 'openrouter') {
-            headers['Authorization'] = 'Bearer ' + key;
+            headers['Authorization'] = 'Bearer ' + (step.key || key);
             if (/^https?:/i.test(location.origin)) headers['HTTP-Referer'] = location.origin;
             headers['X-Title'] = 'Quanta AI';
         } else if (step.kind === 'custom' && step.key) {
@@ -6065,8 +6450,13 @@ async function _callOpenAICompatible(messages, onProgress, explicitModel, opts) 
                             _badKeyToastShown = true;
                             showToast(`Ключ OpenRouter не принят (ошибка ${status}) — проверьте его в Настройки → API` + (hasMore() ? `. Пока отвечает ${KEYLESS_MODEL_LABEL}` : ''));
                         }
-                    } else if (status === 429 && /per.?day|daily|free-models-per-day/i.test(errText)) {
-                        skipOpenRouter = true;   // дневной лимит бесплатных моделей — общий для аккаунта
+                    } else if (status === 402) {
+                        lastError = new Error(`Модель ${displayModelName(step.model)} требует положительный баланс на OpenRouter (ошибка 402). Пополните баланс или выберите бесплатную модель.`);
+                    } else if (status === 404) {
+                        lastError = new Error(`Модель ${displayModelName(step.model)} сейчас недоступна на OpenRouter (ошибка 404). Выберите другую модель в меню.`);
+                    } else if (status === 429) {
+                        if (/per.?day|daily|free-models-per-day/i.test(errText)) skipOpenRouter = true;
+                        lastError = new Error(`Модель ${displayModelName(step.model)} временно перегружена (лимит 429). Подождите немного или выберите «Автовыбор» / другой API.`);
                     }
                 } else if (isProviderNoticeText(errText)) {
                     skipKeyless = true;

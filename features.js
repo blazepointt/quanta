@@ -174,8 +174,52 @@
             });
             var addBtn = bar.querySelector('#addFolderBtn');
             if (addBtn) addBtn.addEventListener('click', function () { window.QuantaChatOrg.createFolderPrompt(); });
+            updateFolderScrollArrows();
         }
     };
+
+    function updateFolderScrollArrows() {
+        var bar = document.getElementById('chatFolderBar');
+        var leftBtn = document.getElementById('folderScrollLeft');
+        var rightBtn = document.getElementById('folderScrollRight');
+        if (!bar || !leftBtn || !rightBtn) return;
+        var canLeft = bar.scrollLeft > 4;
+        var canRight = bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 4;
+        leftBtn.hidden = !canLeft;
+        rightBtn.hidden = !canRight;
+    }
+
+    function bindFolderBarScroll() {
+        var bar = document.getElementById('chatFolderBar');
+        var leftBtn = document.getElementById('folderScrollLeft');
+        var rightBtn = document.getElementById('folderScrollRight');
+        if (!bar || bar.dataset.scrollBound) return;
+        bar.dataset.scrollBound = '1';
+
+        // Mouse wheel scrolls folder pills horizontally
+        bar.addEventListener('wheel', function (e) {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && bar.scrollWidth > bar.clientWidth) {
+                e.preventDefault();
+                bar.scrollLeft += e.deltaY;
+                updateFolderScrollArrows();
+            }
+        }, { passive: false });
+
+        bar.addEventListener('scroll', updateFolderScrollArrows, { passive: true });
+        window.addEventListener('resize', updateFolderScrollArrows, { passive: true });
+
+        if (leftBtn) {
+            leftBtn.addEventListener('click', function () {
+                bar.scrollBy({ left: -120, behavior: 'smooth' });
+            });
+        }
+        if (rightBtn) {
+            rightBtn.addEventListener('click', function () {
+                bar.scrollBy({ left: 120, behavior: 'smooth' });
+            });
+        }
+        setTimeout(updateFolderScrollArrows, 120);
+    }
 
     /* ============================================================
        3. LIVE CODE PREVIEW (ARTIFACTS SANDBOX)
@@ -385,8 +429,9 @@
        5. INIT
        ============================================================ */
     function init() {
-        // Folder bar
+        // Folder bar + horizontal scroll controls
         window.QuantaChatOrg.renderFolderBar();
+        bindFolderBarScroll();
 
         // Private chat button & exit button
         var privBtn = document.getElementById('privateChatBtn');

@@ -93,7 +93,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="styles.css?v=2.9">
+    <link rel="stylesheet" href="styles.css?v=3.0">
     <!-- Fonts load without blocking first paint; system fonts are the fallback -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"></noscript>
@@ -162,7 +162,11 @@
                 <input type="search" id="chatSearchInput" placeholder="Поиск по чатам" data-i18n-placeholder="search_chats" autocomplete="off" aria-label="Поиск по чатам" data-i18n-aria="search_chats">
             </div>
 
-            <div class="chat-folder-bar" id="chatFolderBar" role="tablist" aria-label="Папки чатов"></div>
+            <div class="chat-folder-wrap">
+                <button type="button" class="folder-scroll-btn folder-scroll-left" id="folderScrollLeft" aria-label="Прокрутить папки влево" hidden>‹</button>
+                <div class="chat-folder-bar" id="chatFolderBar" role="tablist" aria-label="Папки чатов"></div>
+                <button type="button" class="folder-scroll-btn folder-scroll-right" id="folderScrollRight" aria-label="Прокрутить папки вправо" hidden>›</button>
+            </div>
 
             <div class="sidebar-history" id="firebaseChatList">
                 <div class="sidebar-item history-empty" id="chatHistoryPlaceholder" data-i18n="history_placeholder">Войдите через Google, чтобы синхронизировать историю диалогов</div>
@@ -685,7 +689,7 @@
                         <li>Вставьте ключ в поле ниже — он сохранится сам. Готово: выберите модель в списке.</li>
                     </ol>
 
-                    <div class="set-subtitle">Провайдеры ИИ (быстрые пресеты)</div>
+                    <div class="set-subtitle">Провайдеры ИИ (можно подключить сразу несколько API)</div>
                     <div class="modal-presets">
                         <button type="button" class="preset-btn" data-preset="openrouter" onclick="applyPreset('openrouter')">OpenRouter</button>
                         <button type="button" class="preset-btn" data-preset="gemini" onclick="applyPreset('gemini')">Google Gemini</button>
@@ -697,6 +701,7 @@
                         <button type="button" class="preset-btn" data-preset="together" onclick="applyPreset('together')">Together AI</button>
                         <button type="button" class="preset-btn" data-preset="ollama" onclick="applyPreset('ollama')">Local Ollama</button>
                     </div>
+                    <div class="connected-apis-bar" id="connectedApisBar" hidden></div>
                     <div class="set-tip" id="apiProviderGuide" hidden></div>
 
                     <div class="set-field">
@@ -768,12 +773,12 @@
                             <img class="app-card-icon" src="assets/icon-192.png" width="52" height="52" alt="" loading="lazy" decoding="async">
                             <div class="app-card-title-wrap">
                                 <div class="app-card-title">Quanta AI для Android</div>
-                                <div class="set-desc" id="appAndroidMeta">Версия 2.8 · 0,4 МБ · Android 7.0 и новее</div>
+                                <div class="set-desc" id="appAndroidMeta">Версия 3.0 · 0,4 МБ · Android 7.0 и новее</div>
                             </div>
                         </div>
                         <ul class="app-card-points">
                             <li>Значок на главном экране, полноэкранный режим и ярлык «Приватный чат»</li>
-                            <li>Все новые возможности: Live-превью кода, формулы KaTeX, диаграммы Mermaid, 12 языков и 9 провайдеров (Gemini, OpenAI, DeepSeek и др.)</li>
+                            <li>Мульти-API («Другие модели»: Gemini, OpenAI, DeepSeek, Groq…), честный выбор модели, умный веб-поиск, Live-превью, KaTeX, Mermaid и 12 языков</li>
                             <li>Обновляется автоматически вместе с сайтом — переустановка не требуется</li>
                         </ul>
                         <div class="app-card-actions" id="appDownloadActions">
@@ -891,10 +896,10 @@
     <script defer src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-    <script defer src="i18n.js?v=2.9"></script>
-    <script defer src="app.js?v=2.9"></script>
-    <script defer src="compliance.js?v=2.9"></script>
-    <script defer src="features.js?v=2.9"></script>
+    <script defer src="i18n.js?v=3.0"></script>
+    <script defer src="app.js?v=3.0"></script>
+    <script defer src="compliance.js?v=3.0"></script>
+    <script defer src="features.js?v=3.0"></script>
 
     <!-- Live Code Preview Modal (Artifacts Sandbox) -->
     <div class="modal-overlay" id="codePreviewModal" role="dialog" aria-modal="true" aria-labelledby="codePreviewTitle">
